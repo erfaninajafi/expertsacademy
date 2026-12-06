@@ -48,12 +48,19 @@ final class ComponentRegistry
                     'primaryCta' => $link(),
                     'secondaryCta' => $link(),
                     'image' => $media(),
+                    // EA_HERO_IMAGE_CONTROLS_V1: explicit, backward-compatible visual controls.
+                    'imageSize' => ['type' => 'enum', 'values' => ['default', 'compact', 'balanced', 'large', 'dominant', 'full']],
+                    'imageAspect' => ['type' => 'enum', 'values' => ['default', 'landscape', 'wide', 'square', 'portrait']],
+                    'imageFit' => ['type' => 'enum', 'values' => ['cover', 'contain']],
                 ],
                 'defaults' => [
                     'eyebrow' => 'Experts Academy',
                     'heading' => 'A heading that states the promise',
                     'lead' => 'One or two sentences of supporting context.',
                     'primaryCta' => ['label' => 'Start learning', 'href' => '/'],
+                    'imageSize' => 'default',
+                    'imageAspect' => 'default',
+                    'imageFit' => 'cover',
                 ],
             ],
             'rich-text' => [
@@ -69,7 +76,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 2, 'max' => 8, 'item' => [
                         'title' => $text(80, true),
                         'body' => ['type' => 'text', 'max' => 300],
@@ -172,7 +179,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 12, 'item' => [
                         'title' => $text(120, true),
                         'summary' => ['type' => 'text', 'max' => 300],
@@ -217,7 +224,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 2, 'max' => 6, 'item' => [
                         'title' => $text(80, true),
                         'body' => ['type' => 'text', 'max' => 240],
@@ -245,7 +252,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200, true),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'note' => $text(200),
                     'plans' => ['type' => 'list', 'min' => 1, 'max' => 4, 'item' => [
                         'name' => $text(60, true),
@@ -275,7 +282,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 2, 'max' => 8, 'item' => [
                         'marker' => $text(20),
                         'title' => $text(100, true),
@@ -377,7 +384,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 2, 'max' => 6, 'item' => [
                         'label' => $text(40, true),
                         'title' => $text(120, true),
@@ -401,7 +408,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'members' => ['type' => 'list', 'min' => 1, 'max' => 8, 'item' => [
                         'name' => $text(80, true),
                         'role' => $text(100),
@@ -427,7 +434,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 8, 'item' => [
                         'title' => $text(100, true),
                         'body' => ['type' => 'text', 'max' => 300],
@@ -451,7 +458,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 6, 'item' => [
                         'client' => $text(80, true),
                         'title' => $text(120, true),
@@ -477,7 +484,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 2, 'max' => 6, 'item' => [
                         'title' => $text(100, true),
                         'body' => ['type' => 'text', 'max' => 300],
@@ -526,7 +533,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 12, 'item' => [
                         'question' => $text(200, true),
                         'answer' => $rich(3000, true),
@@ -544,13 +551,15 @@ final class ComponentRegistry
             ],
             'video' => [
                 'label' => 'Video feature', 'category' => 'media',
-                'description' => 'A poster-led video entry point without embedding untrusted players.',
+                // EXA_VIDEO_NATIVE_PLAYER_PHASE2_V1: optional direct MP4/WebM player.
+                'description' => 'Optional native MP4/WebM playback, with legacy poster and link fallback.',
                 'variants' => ['cinematic' => 'Cinematic', 'split' => 'Split'],
                 'container' => true,
                 'props' => [
                     'heading' => $text(200, true),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'poster' => $media(),
+                    'videoUrl' => ['type' => 'url'], // EXA_VIDEO_NATIVE_PLAYER_PHASE2_V1
                     'duration' => $text(20),
                     'caption' => $text(160),
                     'cta' => $link(),
@@ -588,7 +597,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 8, 'item' => [
                         'title' => $text(120, true),
                         'issuer' => $text(120),
@@ -639,7 +648,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 14, 'item' => [
                         'label' => $text(80, true),
                         'value' => $text(160, true),
@@ -701,7 +710,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 12, 'item' => [
                         'text' => $text(160, true),
                         'detail' => ['type' => 'text', 'max' => 240],
@@ -771,7 +780,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200, true),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'modules' => ['type' => 'list', 'min' => 1, 'max' => 12, 'item' => [
                         'title' => $text(120, true),
                         'summary' => ['type' => 'text', 'max' => 300],
@@ -797,7 +806,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 16, 'item' => [
                         'day' => $text(40, true),
                         'time' => $text(40),
@@ -823,7 +832,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'deadline' => $text(80),
                     'submitLabel' => $text(40),
                     'note' => $text(240),
@@ -865,7 +874,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 400],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 6, 'item' => [
                         'title' => $text(80, true),
                         'body' => ['type' => 'text', 'max' => 300],
@@ -888,7 +897,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 2, 'max' => 8, 'item' => [
                         'title' => $text(100, true),
                         'body' => ['type' => 'text', 'max' => 280],
@@ -912,7 +921,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 10, 'item' => [
                         'title' => $text(120, true),
                         'location' => $text(80),
@@ -958,7 +967,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 8, 'item' => [
                         'title' => $text(120, true),
                         'kind' => $text(40),
@@ -983,7 +992,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 16, 'item' => [
                         'term' => $text(80, true),
                         'definition' => ['type' => 'text', 'max' => 400, 'required' => true],
@@ -1005,7 +1014,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200, true),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'options' => ['type' => 'list', 'min' => 1, 'max' => 4, 'item' => [
                         'name' => $text(60, true),
                         'summary' => ['type' => 'text', 'max' => 200],
@@ -1066,6 +1075,11 @@ final class ComponentRegistry
                     'primaryCta' => $link(),
                     'secondaryCta' => $link(),
                     'image' => $media(),
+                    // EA_LANDING_MEDIA_LAYOUT_V1: no-code controls only for Landing block.
+                    'landingImageSize' => ['type' => 'enum', 'values' => ['default', 'small', 'medium', 'large', 'extra-large', 'full']],
+                    'landingImageAspect' => ['type' => 'enum', 'values' => ['default', 'landscape', 'wide', 'square', 'portrait']],
+                    'landingImageFit' => ['type' => 'enum', 'values' => ['cover', 'contain']],
+                    'landingTitleSize' => ['type' => 'enum', 'values' => ['default', 'comfortable', 'compact']],
                     'bullets' => ['type' => 'list', 'min' => 0, 'max' => 4, 'item' => ['text' => $text(120, true)]],
                 ],
                 'defaults' => [
@@ -1084,7 +1098,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 6, 'item' => [
                         'title' => $text(100, true),
                         'body' => ['type' => 'text', 'max' => 300],
@@ -1131,7 +1145,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'slots' => ['type' => 'list', 'min' => 0, 'max' => 8, 'item' => [
                         'label' => $text(60, true), 'detail' => $text(80),
                     ]],
@@ -1157,7 +1171,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'submitLabel' => $text(40),
                     'note' => $text(200),
                 ],
@@ -1224,7 +1238,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 10, 'item' => [
                         'name' => $text(80, true),
                         'description' => ['type' => 'text', 'max' => 200],
@@ -1249,7 +1263,7 @@ final class ComponentRegistry
                 'container' => true,
                 'props' => [
                     'heading' => $text(200),
-                    'intro' => ['type' => 'text', 'max' => 300],
+                    'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 20, 'item' => [
                         'title' => $text(120, true),
                         'letter' => $text(2),

@@ -24,7 +24,7 @@ import { Inspector } from './components/Inspector';
 import { Preview } from './components/Preview';
 import { CreatePageDialog, MediaDialog, PermissionsDialog, PublishingDialog, Modal } from './components/Dialogs';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { DesignSystemManager } from './components/DesignSystemManager';
+import { DesignSystemManager } from './components/DesignSystemWorkbench';
 import { ComponentStudio } from './components/ComponentStudio';
 import { HistoryDialog } from './components/HistoryDialog';
 import { PageStatusSummary } from './components/PageStatusSummary';
@@ -562,9 +562,14 @@ function AppShell() {
         await api.upload(file, alt);
         const response = await api.get<{ items: MediaItem[] }>('media');
         setMedia(response.items);
-        notify('ok', 'تصویر بارگذاری شد. شناسهٔ آن را در فیلد تصویر قرار دهید.');
+        // EA_MEDIA_PHASE5_FRONTEND_V1_20261206: do not claim a video upload is an image upload.
+        notify('ok', file.type.startsWith('video/')
+          ? 'ویدئو به کتابخانه اضافه شد؛ آن را در فیلد ویدئو انتخاب کنید.'
+          : 'تصویر به کتابخانه اضافه شد؛ آن را در فیلد تصویر انتخاب کنید.');
       } catch (error) {
         notify('error', error instanceof Error ? error.message : 'بارگذاری انجام نشد.');
+        // Propagate to MediaLibraryWorkspace so failed uploads never look successful.
+        throw error;
       } finally {
         setBusy(null);
       }
@@ -790,7 +795,7 @@ function AppShell() {
       )}
 
       {draft && (
-        <div className="grid gap-3 lg:grid-cols-[16rem_minmax(0,1fr)_20rem]">
+        <div className="grid gap-3 lg:grid-cols-[16rem_minmax(0,1fr)_22.5rem]">
           <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-3 lg:max-h-[70vh]">
             <div role="tablist" aria-label="پنل چپ" className="mb-2 flex gap-1 rounded-lg bg-slate-100 p-1">
               {([['blocks', 'بلوک‌ها'], ['layers', 'لایه‌ها']] as const).map(([id, label]) => (
@@ -835,7 +840,7 @@ function AppShell() {
               onInspectSection={(section) => { setSectionId(section.id); select(null); }}
             />
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3 lg:max-h-[70vh]">
+          <div className="ea-inspector-pane rounded-xl border border-slate-200 bg-white lg:h-[74vh]">
             <Inspector
               api={api}
               document={draft}

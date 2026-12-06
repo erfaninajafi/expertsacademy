@@ -7,9 +7,10 @@ $check_level = '0';
 include './header.inc.php';
 ?>
 
-<div class="col-md-12 mb-12 admin-list-page">
+<div class="col-md-12 mb-12 admin-list-page admin-menu-workspace">
     <div class="card">
         <h5 class="card-header"><?= $pagetitle ?></h5>
+        <p class="menu-management-subtitle">فهرست و ویرایش منوی پایین سایت؛ تنظیمات و لینک‌ها بدون تغییر باقی می‌مانند.</p>
         <div class="card-body">
             <div class="divider">
                 <div class="text-nowrap">

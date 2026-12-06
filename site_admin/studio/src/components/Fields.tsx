@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { MediaItem, PropSchema } from '../types';
 import { MediaPicker } from './MediaPicker';
 import { fieldLabel } from '../i18n';
+import { TextEditorModal } from './TextEditorModal';
 
 interface FieldProps {
   schema: PropSchema;
@@ -12,70 +13,138 @@ interface FieldProps {
   onUpload?: (file: File, alt: string) => Promise<void>;
 }
 
+// EA_HERO_IMAGE_CONTROLS_V1: human-readable names for no-code page editing.
+const heroImageControlLabels: Record<string, string> = {
+  imageSize: 'اندازه تصویر',
+  imageAspect: 'نسبت ابعاد تصویر',
+  imageFit: 'نحوه نمایش تصویر',
+};
+const heroImageControlOptions: Record<string, Record<string, string>> = {
+  imageSize: {
+    default: 'پیش‌فرض همین طرح', compact: 'کوچک', balanced: 'متعادل',
+    large: 'بزرگ', dominant: 'خیلی بزرگ', full: 'تمام‌عرض زیر متن',
+  },
+  imageAspect: {
+    default: 'پیش‌فرض همین طرح', landscape: 'افقی (۴:۳)', wide: 'عریض (۱۶:۹)',
+    square: 'مربع (۱:۱)', portrait: 'عمودی (۳:۴)',
+  },
+  imageFit: {
+    cover: 'پرکردن کادر (با برش لبه‌ها)',
+    contain: 'نمایش کامل تصویر (بدون برش)',
+  },
+};
+const heroImageControlHelp: Record<string, string> = {
+  imageSize: 'اندازه تصویر را در همین کامپوننت تغییر می‌دهد. برای تصویر خیلی بزرگ، عرض بلوک در چیدمان صفحه نیز باید کافی باشد.',
+  imageAspect: 'شکل کادر تصویر؛ مناسب برای عکس افقی، مربعی یا عمودی.',
+  imageFit: 'اگر بخش‌هایی از تصویر بریده می‌شود، «نمایش کامل تصویر» را انتخاب کنید.',
+};
+
+// EA_LANDING_MEDIA_LAYOUT_V1: plain Persian control names for nontechnical editors.
+const landingVisualControlLabels: Record<string, string> = {
+  landingImageSize: 'اندازه تصویر (صفحه فرود)',
+  landingImageAspect: 'شکل و نسبت تصویر',
+  landingImageFit: 'جاگیری تصویر در کادر',
+  landingTitleSize: 'اندازه تیتر صفحه فرود',
+};
+const landingVisualControlOptions: Record<string, Record<string, string>> = {
+  landingImageSize: {
+    default: 'پیش‌فرض طرح', small: 'کوچک (۳۰٪ عرض)', medium: 'متوسط (۴۲٪ عرض)',
+    large: 'بزرگ (۵۰٪ عرض)', 'extra-large': 'خیلی بزرگ (۵۸٪ عرض)',
+    full: 'تمام‌عرض زیر متن',
+  },
+  landingImageAspect: {
+    default: 'پیش‌فرض طرح (۴:۳)', landscape: 'افقی (۴:۳)',
+    wide: 'عریض (۱۶:۹)', square: 'مربع (۱:۱)', portrait: 'عمودی (۳:۴)',
+  },
+  landingImageFit: {
+    cover: 'پرکردن کادر (با برش کناره‌ها)',
+    contain: 'نمایش کامل تصویر (بدون برش)',
+  },
+  landingTitleSize: {
+    default: 'پیش‌فرض طرح', comfortable: 'متعادل و خواناتر', compact: 'کوچک‌تر',
+  },
+};
+const landingVisualControlHelp: Record<string, string> = {
+  landingImageSize: 'اندازه عکس را فقط در «بخش آغازین صفحه فرود» تغییر می‌دهد. برای عکس بزرگِ سراسری گزینه «تمام‌عرض زیر متن» را بزنید.',
+  landingImageAspect: 'کادر عکس را متناسب با شکل آن انتخاب کنید؛ عکس واقعی باید از کتابخانه رسانه انتخاب شده باشد.',
+  landingImageFit: 'اگر قسمتی از عکس بریده می‌شود، «نمایش کامل تصویر» را انتخاب کنید.',
+  landingTitleSize: 'اگر عنوان انگلیسی در کادر کوچک بد می‌شکند، این گزینه را روی «متعادل و خواناتر» بگذارید.',
+};
+
 const label = (path: string): string => {
   const leaf = path.split('.').pop() ?? path;
+  if (landingVisualControlLabels[leaf]) return landingVisualControlLabels[leaf];
+  if (heroImageControlLabels[leaf]) return heroImageControlLabels[leaf];
   return fieldLabel(leaf.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' '));
 };
 
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200';
 
+// EA_INSPECTOR_LEFT_UI_REDESIGN_V1: visual media selector; technical ID stays available behind details.
 function MediaField({ value, onChange, path, media, onUpload }: Omit<FieldProps, 'schema'>) {
   const record = (value ?? {}) as { id?: string; alt?: string };
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  // EA_VIDEO_OPTIONAL_POSTER_NULL_FIX_V1_20261206:
+  // An optional media reference must be null when removed, never {id: ''}.
+  // Keep the remove button for malformed objects left by older versions.
+  const isVideoPoster = path.split('.').pop() === 'poster';
+  const hasMediaObject = value !== null && typeof value === 'object' && !Array.isArray(value);
   const selected = media?.find((item) => item.id === record.id);
   const upload = onUpload
     ? async (file: File, alt: string): Promise<void> => {
         setBusy(true);
-        try {
-          await onUpload(file, alt);
-        } finally {
-          setBusy(false);
-        }
+        try { await onUpload(file, alt); } finally { setBusy(false); }
       }
     : undefined;
 
   return (
-    <div className="grid gap-2">
-      <div className="flex items-center gap-2">
-        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded bg-slate-100 text-slate-600">
-          {selected ? <img src={selected.url} alt="" className="h-full w-full object-cover" /> : '▧'}
-        </span>
-        <button
-          type="button"
-          aria-label={`Choose ${label(path)} image`}
-          onClick={() => setOpen(true)}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-400"
-        >انتخاب تصویر</button>
-        {selected && <span className="min-w-0 truncate text-[11px] text-slate-600">{selected.original_name}</span>}
+    <div className="ea-field-media">
+      <div className="ea-field-media-preview">
+        {selected ? (
+          <img src={selected.url} alt={record.alt || selected.alt_text || ''} className="ea-field-media-image" />
+        ) : (
+          <div className="ea-field-media-empty" aria-hidden="true">
+            <span className="ea-field-media-placeholder-icon">▧</span>
+            <span>{path.split('.').pop() === 'poster'
+              ? 'پوستر جداگانه لازم نیست؛ از فریم ویدئو استفاده می‌شود'
+              : 'هنوز تصویری انتخاب نشده است'}</span>
+          </div>
+        )}
       </div>
-      <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
-        <label className="text-xs font-medium text-slate-600">شناسهٔ رسانه<input
-            className={inputClass}
-            value={record.id ?? ''}
-            placeholder="از پنل رسانه بارگذاری کنید"
-            onChange={(event) => onChange({ ...record, id: event.target.value })}
-            aria-label={`${label(path)} media id`}
-          />
-        </label>
-        <label className="text-xs font-medium text-slate-600">متن جایگزین<input
-            className={inputClass}
-            value={record.alt ?? ''}
-            maxLength={300}
-            onChange={(event) => onChange({ ...record, alt: event.target.value })}
-            aria-label={`${label(path)} alternative text`}
-          />
-        </label>
+      <div className="ea-field-media-actions">
+        <button type="button" aria-label={`انتخاب تصویر ${label(path)}`} onClick={() => setOpen(true)} className="ea-field-media-choose">
+          {path.split('.').pop() === 'poster'
+            ? (selected ? 'جایگزینی پوستر اختصاصی' : 'انتخاب پوستر اختصاصی (اختیاری)')
+            : (selected ? 'جایگزینی تصویر' : 'انتخاب تصویر')}
+        </button>
+        {hasMediaObject && <button type="button" className="ea-field-media-remove"
+          onClick={() => onChange(null)}>{isVideoPoster ? 'حذف پوستر اختصاصی' : 'حذف تصویر'}</button>}
       </div>
-      <MediaPicker
-        open={open}
-        onOpenChange={setOpen}
-        items={media ?? []}
-        onUpload={upload}
-        busy={busy}
-        onSelect={(item) => onChange({ id: item.id, alt: item.alt_text || record.alt || '' })}
-      />
+      {selected && <span className="ea-field-media-filename" title={selected.original_name}>{selected.original_name}</span>}
+      {isVideoPoster && <p className="text-[12px] leading-5 text-emerald-800">
+        تصویر پوستر اختیاری است. با انتخاب ویدئو، در صورت آماده‌بودن تصویر تولیدشده از خود ویدئو استفاده می‌شود.
+      </p>}
+      {Boolean(record.id) && <label className="ea-field-media-alt">متن جایگزین (برای دسترس‌پذیری)
+        <input className={inputClass} value={record.alt ?? ''} maxLength={300}
+          onChange={(event) => onChange({ ...record, alt: event.target.value })}
+          aria-label={`${label(path)} alternative text`} />
+      </label>}
+      <details className="ea-field-media-advanced">
+        <summary>تنظیمات فنی رسانه</summary>
+        <label>شناسه رسانه
+          <input className={inputClass} value={record.id ?? ''}
+            placeholder="شناسه فایل رسانه" aria-label={`${label(path)} media id`}
+            onChange={(event) => {
+              const nextId = event.target.value.trim();
+              onChange(nextId ? { ...record, id: nextId } : null);
+            }} />
+        </label>
+      </details>
+      <MediaPicker open={open} onOpenChange={setOpen} items={media ?? []}
+        onUpload={upload} busy={busy}
+        onSelect={(item) => onChange({ id: item.id, alt: item.alt_text || record.alt || '' })} />
     </div>
   );
 }
@@ -102,62 +171,186 @@ function ObjectField({ schema, value, path, onChange, media, onUpload }: FieldPr
   );
 }
 
+// EA_INSPECTOR_LEFT_UI_REDESIGN_V1: short, sortable list items with accessible move controls.
 function ListField({ schema, value, path, onChange, media, onUpload }: FieldProps & { schema: Extract<PropSchema, { type: 'list' }> }) {
   const items = Array.isArray(value) ? value : [];
   const max = schema.max ?? 24;
   const min = schema.min ?? 0;
-  const empty = (): Record<string, unknown> =>
-    Object.fromEntries(
-      Object.entries(schema.item).map(([key, child]) => [
-        key,
-        child.type === 'list' ? [] : child.type === 'enum' ? child.values[0] : child.type === 'object' ? {} : '',
-      ]),
-    );
+  const [openIndex, setOpenIndex] = useState<number | null>(items.length ? 0 : null);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const identities = useRef<string[]>([]);
+  const nextIdentity = useRef(0);
+  while (identities.current.length < items.length) identities.current.push(`entry-${nextIdentity.current++}`);
+  if (identities.current.length > items.length) identities.current.length = items.length;
+  const missingRequiredItems = Math.max(0, min - items.length);
+
+  const empty = (): Record<string, unknown> => Object.fromEntries(
+    Object.entries(schema.item).map(([key, child]) => [
+      key,
+      child.type === 'list' ? [] : child.type === 'enum' ? child.values[0] : child.type === 'object' ? {} : '',
+    ]),
+  );
+  const move = (from: number, to: number): void => {
+    if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return;
+    const updated = items.slice();
+    const [entry] = updated.splice(from, 1);
+    updated.splice(to, 0, entry);
+    const [identity] = identities.current.splice(from, 1);
+    identities.current.splice(to, 0, identity);
+    setOpenIndex(to);
+    onChange(updated);
+  };
+  const remove = (index: number): void => {
+    if (items.length <= min) return;
+    identities.current.splice(index, 1);
+    setOpenIndex((current) => current === index ? null : current !== null && current > index ? current - 1 : current);
+    onChange(items.filter((_, pos) => pos !== index));
+  };
+  const insert = (index: number, item: unknown): void => {
+    if (items.length >= max) return;
+    identities.current.splice(index, 0, `entry-${nextIdentity.current++}`);
+    setOpenIndex(index);
+    onChange([...items.slice(0, index), item, ...items.slice(index)]);
+  };
 
   return (
-    <fieldset className="rounded-lg border border-slate-200 p-3">
-      <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {label(path)} ({items.length}/{max})
-      </legend>
-      <div className="grid gap-3">
-        {items.map((item, index) => (
-          <div key={index} className="rounded-lg bg-slate-50 p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">آیتم {index + 1}</span>
-              <button
-                type="button"
-                className="text-xs font-semibold text-red-700 hover:underline disabled:text-slate-600"
-                disabled={items.length <= min}
-                onClick={() => onChange(items.filter((_, position) => position !== index))}
-              >حذف</button>
+    <fieldset className="ea-field-list">
+      <legend className="ea-field-list-legend">{label(path)} <span>{items.length} / {max}</span></legend>
+      {missingRequiredItems > 0 && <p className="ea-field-list-warning" role="status">
+        برای تکمیل این فهرست، حداقل {missingRequiredItems} آیتم دیگر اضافه کنید.
+      </p>}
+      <div className="ea-field-list-entries">
+        {items.map((item, index) => {
+          const obj = item && typeof item === 'object' && !Array.isArray(item)
+            ? item as Record<string, unknown> : {};
+          const previewField = Object.values(obj).find((entry) => typeof entry === 'string' && entry.trim());
+          const summary = typeof previewField === 'string'
+            ? previewField.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 54)
+            : `آیتم ${index + 1}`;
+          const expanded = openIndex === index;
+          return (
+            <div key={identities.current[index]} className={`ea-field-list-item${dragging === index ? ' is-dragging' : ''}`}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => { event.preventDefault(); if (dragging !== null) move(dragging, index); setDragging(null); }}>
+              <div className="ea-field-list-item-head">
+                <button type="button" className="ea-field-list-grip" draggable
+                  aria-label={`جابجایی آیتم ${index + 1} با کشیدن`}
+                  title="برای جابه‌جایی بکشید"
+                  onDragStart={(event) => { event.dataTransfer.effectAllowed = 'move'; setDragging(index); }}
+                  onDragEnd={() => setDragging(null)}>⋮⋮</button>
+                <button type="button" className="ea-field-list-expand" aria-expanded={expanded}
+                  onClick={() => setOpenIndex(expanded ? null : index)}>
+                  <span className="ea-field-list-item-name">{summary || `آیتم ${index + 1}`}</span>
+                  <small>آیتم {index + 1}</small>
+                </button>
+                <div className="ea-field-list-move">
+                  <button type="button" title="انتقال به بالا" aria-label={`انتقال آیتم ${index + 1} به بالا`}
+                    disabled={index === 0} onClick={() => move(index, index - 1)}>↑</button>
+                  <button type="button" title="انتقال به پایین" aria-label={`انتقال آیتم ${index + 1} به پایین`}
+                    disabled={index === items.length - 1} onClick={() => move(index, index + 1)}>↓</button>
+                </div>
+                <span className={`ea-field-list-caret${expanded ? ' is-open' : ''}`} aria-hidden="true">⌄</span>
+              </div>
+              {expanded && <div className="ea-field-list-item-body">
+                <div className="ea-field-list-inputs">
+                  {Object.entries(schema.item).map(([key, child]) => (
+                    <Field key={key} schema={child} value={obj[key]}
+                      path={`${path}.${index}.${key}`} media={media} onUpload={onUpload}
+                      onChange={(next) => {
+                        const updated = items.slice();
+                        updated[index] = { ...obj, [key]: next };
+                        onChange(updated);
+                      }} />
+                  ))}
+                </div>
+                <div className="ea-field-list-item-actions">
+                  <button type="button" disabled={items.length >= max}
+                    onClick={() => insert(index + 1, JSON.parse(JSON.stringify(obj)) as Record<string, unknown>)}>تکثیر آیتم</button>
+                  <button type="button" className="is-danger" disabled={items.length <= min}
+                    onClick={() => remove(index)}>حذف آیتم</button>
+                </div>
+              </div>}
             </div>
-            <div className="grid gap-2">
-              {Object.entries(schema.item).map(([key, child]) => (
-                <Field
-                  key={key}
-                  schema={child}
-                  value={(item as Record<string, unknown>)?.[key]}
-                  path={`${path}.${index}.${key}`}
-                  media={media}
-                  onUpload={onUpload}
-                  onChange={(next) => {
-                    const copy = items.slice();
-                    copy[index] = { ...(item as Record<string, unknown>), [key]: next };
-                    onChange(copy);
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-        <button
-          type="button"
-          disabled={items.length >= max}
-          onClick={() => onChange([...items, empty()])}
-          className="rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:border-indigo-400 hover:text-indigo-700 disabled:opacity-50"
-        >افزودن آیتم</button>
+          );
+        })}
       </div>
+      <button type="button" className="ea-field-list-add" disabled={items.length >= max}
+        onClick={() => insert(items.length, empty())}>+ افزودن آیتم جدید</button>
     </fieldset>
+  );
+}
+
+// EA_DOCS_MEDIA_BINDING_V1: use existing media gallery for inline rich text images.
+function LongTextField({ kind, maxLength, value, path, onChange, media, onUpload }: Pick<FieldProps, 'value' | 'path' | 'onChange' | 'media' | 'onUpload'> & { kind: 'text' | 'richtext'; maxLength: number }) {
+  const [open, setOpen] = useState(false);
+  const name = label(path);
+  const content = typeof value === 'string' ? value : '';
+  // Preview is always plain React text; never insert untrusted HTML into the inspector.
+  const preview = content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return (
+    <div className="ea-inspector-long-text grid gap-1.5">
+      <span className="text-xs font-semibold text-slate-600">{name}</span>
+      <button type="button" onClick={() => setOpen(true)}
+        className="flex items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-right text-xs font-semibold text-indigo-800 hover:border-indigo-400 hover:bg-indigo-100">
+        <span>{content.trim() ? `ویرایش ${name}` : `نوشتن ${name}`}</span>
+        <span aria-hidden="true">✎</span>
+      </button>
+      <p className="min-h-7 rounded-lg bg-slate-50 px-3 py-2 text-[12px] leading-6 text-slate-600">
+        {preview ? (preview.length > 125 ? `${preview.slice(0, 125)}…` : preview) : 'هنوز متنی ثبت نشده است.'}
+      </p>
+      <TextEditorModal open={open} onOpenChange={setOpen} title={name} value={content}
+        kind={kind} maxLength={maxLength} onSave={onChange} media={media} onUpload={onUpload} />
+    </div>
+  );
+}
+
+// EA_MEDIA_PHASE5_FRONTEND_V1_20261206: select a stored MP4/WebM for the native video component.
+// A video URL is a string in the existing contract; no schema or database migration is needed.
+function VideoUrlField({ value, onChange, media, onUpload }: Omit<FieldProps, 'schema' | 'path'>) {
+  const [open, setOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const url = typeof value === 'string' ? value : '';
+  const selected = media?.find((item) => item.url === url &&
+    (item.mime_type === 'video/mp4' || item.mime_type === 'video/webm'));
+  const safeSource = /^(?:https?:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>]+)$/i.test(url) &&
+    /\.(?:mp4|webm)(?:[?#][^\s"'<>]*)?$/i.test(url);
+  // EA_VIDEO_AUTO_FRAME_V1_20261206: automatically display a still frame from the video.
+  const autoFrameUrl = url; // Real JPEG poster is provided by media library; no #t trick.
+  const upload = onUpload ? async (file: File, alt: string): Promise<void> => {
+    setUploading(true);
+    try { await onUpload(file, alt); } finally { setUploading(false); }
+  } : undefined;
+  return (
+    <div className="grid gap-2 rounded-xl border border-slate-200 bg-white p-3">
+      <label className="text-xs font-semibold text-slate-800">ویدئوی این بخش (MP4 یا WebM)
+        <input type="text" inputMode="url" dir="ltr"
+          className={inputClass} value={url} onChange={(event) => onChange(event.target.value)}
+          placeholder="آدرس مستقیم فایل ویدئو" />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="rounded-lg bg-indigo-700 px-3 py-2 text-xs font-semibold text-white"
+          onClick={() => setOpen(true)}>انتخاب از کتابخانه رسانه</button>
+        {url && <button type="button" className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700"
+          onClick={() => onChange('')}>حذف ویدئو</button>}
+      </div>
+      {selected && <p className="break-all text-xs text-slate-700">فایل انتخاب‌شده: {selected.original_name}</p>}
+      {url && safeSource && <video key={autoFrameUrl} src={autoFrameUrl} poster={selected?.poster_url || undefined} controls playsInline preload="metadata"
+        className="max-h-56 w-full rounded-lg bg-slate-950" aria-label="پیش‌نمایش ویدئوی انتخاب‌شده" />}
+      {url && safeSource && <p className="text-[11px] leading-5 text-emerald-800">
+        برای ویدئوهای آپلودشده، پوستر به‌صورت خودکار از فایل ساخته می‌شود؛ پوستر اختصاصی اختیاری است.
+      </p>}
+      {url && !safeSource && <p role="alert" className="text-xs text-amber-800">
+        برای پخش مستقیم، آدرس باید با MP4 یا WebM پایان یابد و از HTTP/HTTPS یا مسیر خود سایت باشد.
+      </p>}
+      <p className="text-[11px] leading-5 text-slate-600">
+        پس از بارگذاری فایل جدید، آن را در کتابخانه انتخاب کنید؛ ذخیره صفحه همچنان جداگانه انجام می‌شود.
+      </p>
+      <MediaPicker open={open} onOpenChange={setOpen} items={media ?? []}
+        kind="video" title="انتخاب ویدئو" busy={uploading} onUpload={upload}
+        onSelect={(item) => {
+          if (item.mime_type === 'video/mp4' || item.mime_type === 'video/webm') onChange(item.url);
+        }} />
+    </div>
   );
 }
 
@@ -170,10 +363,19 @@ export function Field({ schema, value, path, onChange, media, onUpload }: FieldP
   if (schema.type === 'list') {
     return <ListField schema={schema} value={value} path={path} onChange={onChange} media={media} onUpload={onUpload} />;
   }
+  if (schema.type === 'url' && path.split('.').pop() === 'videoUrl') {
+    return <VideoUrlField value={value} onChange={onChange} media={media} onUpload={onUpload} />;
+  }
   if (schema.type === 'media') {
     return (
       <div>
         <span className="mb-1 block text-xs font-medium text-slate-600">{label(path)}</span>
+        {path.split('.').pop() === 'poster' && (
+          <p className="mb-2 rounded-lg bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-900">
+            تصویر پوستر اختیاری است؛ با انتخاب ویدئو، پیش‌نمایش از خود ویدئو نمایش داده می‌شود.
+            فقط برای داشتن تصویر اختصاصی از این قسمت استفاده کنید.
+          </p>
+        )}
         <MediaField value={value} path={path} onChange={onChange} media={media} onUpload={onUpload} />
       </div>
     );
@@ -189,29 +391,20 @@ export function Field({ schema, value, path, onChange, media, onUpload }: FieldP
           onChange={(event) => onChange(event.target.value)}
         >
           {schema.values.map((option) => (
-            <option key={option} value={option}>{option}</option>
+            <option key={option} value={option}>{landingVisualControlOptions[path.split('.').pop() ?? '']?.[option] ?? (heroImageControlOptions[path.split('.').pop() ?? '']?.[option] ?? option)}</option>
           ))}
         </select>
+        {landingVisualControlHelp[path.split('.').pop() ?? ''] && (
+          <p className="mt-1 text-xs leading-5 text-slate-600">{landingVisualControlHelp[path.split('.').pop() ?? '']}</p>
+        )}
+        {heroImageControlHelp[path.split('.').pop() ?? ''] && (
+          <p className="mt-1 text-xs leading-5 text-slate-600">{heroImageControlHelp[path.split('.').pop() ?? '']}</p>
+        )}
       </div>
     );
   }
   if (schema.type === 'text' || schema.type === 'richtext') {
-    return (
-      <div>
-        <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-600">
-          {label(path)}
-          {schema.type === 'richtext' && <span className="mr-1 font-normal text-slate-600">(HTML محدود و پاک‌سازی‌شده)</span>}
-        </label>
-        <textarea
-          id={id}
-          rows={schema.type === 'richtext' ? 8 : 3}
-          maxLength={schema.max}
-          className={inputClass}
-          value={typeof value === 'string' ? value : ''}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      </div>
-    );
+    return <LongTextField kind={schema.type} maxLength={schema.max} value={value} path={path} onChange={onChange} media={media} onUpload={onUpload} />;
   }
   return (
     <div>

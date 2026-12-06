@@ -1,61 +1,8 @@
-<footer>
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-12 col-lg-8">
-                <?php
-                $resultMenu = Query("select * from tbl_menufooter where tbl_menufooter_parentid='0' and tbl_menufooter_lng='$lng' order by tbl_menufooter_order ASC");
-                while ($readMenu = mysqli_fetch_array($resultMenu)) {
-                    $parentId = $readMenu['tbl_menufooter_code'];
-                    echo '<ul><li>' . $readMenu['tbl_menufooter_title'] . '</li>';
-                    $resultMenuChild = Query("select * from tbl_menufooter where tbl_menufooter_parentid='$parentId' and tbl_menufooter_lng='$lng' order by tbl_menufooter_order ASC");
-                    if (mysqli_num_rows($resultMenuChild) > 0) {
-                        while ($readMenuChild = mysqli_fetch_array($resultMenuChild)) {
-                            echo '<li><a href="' . $readMenuChild['tbl_menufooter_link'] . '" >' . $readMenuChild['tbl_menufooter_title'] . '</a></li>';
-                        }
-                    }
-
-                    echo '</ul>';
-                }
-                ?>
-            </div>
-            <div class="col-12 col-lg-4">
-                <div class="footer-address">
-                    <p><?= $lang[42] ?></p>
-                    <p><?= $lang[43] ?></p>
-                </div>
-                <div class="footer-tel">
-                    <div><span class="icon-phone21"></span><a href="#"><span><?= $lang[46] ?></span></a></div>
-                    <div><span class="icon-whatsapp1"></span><a href="#"><span><?= $lang[47] ?></span></a></div>
-                    <div><span class="icon-mail"></span><a href="#"><span><?= $lang[48] ?></span></a></div>
-                </div>
-                <div class="footer-social">
-                    <?= (!empty($insta_setting) ? '<a href="' . $insta_setting . '" target="_blank"><span class="icon-instagram"></span></a>' : '') ?>
-                    <?= (!empty($whatsapp_setting) ? '<a href="' . $whatsapp_setting . '" target="_blank"><span class="icon-whatsapp1"></span></a>' : '') ?>
-                    <?= (!empty($linkedin_setting) ? '<a href="' . $linkedin_setting . '" target="_blank"><span class="icon-linkedin2"></span></a>' : '') ?>
-                    <?= (!empty($twitter_setting) ? '<a href="' . $twitter_setting . '" target="_blank"><span class="icon-twitter"></span></a>' : '') ?>
-                    <?= (!empty($facebook_setting) ? '<a href="' . $facebook_setting . '" target="_blank"><span class="icon-facebook2"></span></a>' : '') ?>
-                    <?= (!empty($telegram_setting) ? '<a href="' . $telegram_setting . '" target="_blank"><span class="icon-paper-plane"></span></a>' : '') ?>
-                    <?= (!empty($aparat_setting) ? '<a href="' . $aparat_setting . '" target="_blank"><span class="icon-film"></span></a>' : '') ?>
-                    <?= (!empty($youtube_setting) ? '<a href="' . $youtube_setting . '" target="_blank"><span class="icon-youtube"></span></a>' : '') ?>
-
-                </div>
-            </div>
-            <div class="copyright">
-                © <?= jdate("Y") . ' ' . $lang[49] ?>
-            </div>
-		<div class="footer-enamad" style="text-align:center;margin-top:15px;">
-            <a referrerpolicy="origin" target="_blank"
-             href="https://trustseal.enamad.ir/?id=749843&Code=gJLkeOh0xBmZWtK6tu7DC6FQ3sol3etI">
-              <img referrerpolicy="origin"
-             src="https://trustseal.enamad.ir/logo.aspx?id=749843&Code=gJLkeOh0xBmZWtK6tu7DC6FQ3sol3etI"
-             width="90"
-             alt=""
-             style="cursor:pointer">
-             </a>
-            </div>
-        </div>
-    </div>
-</footer>
+<?php
+// EA_GLOBAL_FOOTER_LEGACY_V1 — shared public footer; legacy JS below preserved.
+require_once __DIR__ . '/include_site/global_footer.php';
+echo ea_render_global_footer((string) ($lng ?? 'fa'));
+?>
 <?php if ($site_url == 'none@') { ?>
     <button id="chatToggle" class="btn btn-primary rounded-pill shadow">
         <img src="<?= $site_url ?>asset_site/images/robot.svg">

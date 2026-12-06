@@ -141,6 +141,9 @@ function exacdAdminMenuItemActive($item, $currentFile, $currentType)
         <link rel="stylesheet" href="asset/css/page-builder.css" />
     <?php endif; ?>
     <link rel="stylesheet" href="asset/css/admin-dashboard-nav.css" />
+    <?php /* EA_MENU_UI_STAGE21_V1 */ if (in_array($adminMenuFile, ['menu_manager.php', 'menu_footer.php'], true)) : ?>
+    <link rel="stylesheet" href="asset/css/admin-menu-workspace.css" />
+    <?php endif; ?>
 </head>
 
 <body>

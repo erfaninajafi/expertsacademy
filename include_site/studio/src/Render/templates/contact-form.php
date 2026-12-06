@@ -1,5 +1,6 @@
 <?php
 /** @var array $ctx */
+require_once dirname(__DIR__, 2) . '/Forms/FormSupport.php';
 $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
@@ -24,7 +25,10 @@ $uid = 'contact-' . $ctx['uid'];
         </header>
     <?php endif; ?>
 
-    <form class="cms-contact__form" method="post" action="">
+    <form class="cms-contact__form" method="post" action="<?= $e(\ExpertsAcademy\Studio\Forms\FormSupport::endpoint()) ?>">
+        <?= \ExpertsAcademy\Studio\Forms\FormSupport::hidden('contact-form', (string) ($ctx['locale'] ?? 'fa')) ?>
+        <?= \ExpertsAcademy\Studio\Forms\FormSupport::status('contact-form', (string) ($ctx['locale'] ?? 'fa')) ?>
+        <?= \ExpertsAcademy\Studio\Forms\FormSupport::previewNotice((string) ($ctx['locale'] ?? 'fa')) ?>
         <div class="cms-contact__fields">
             <label class="cms-contact__field" for="<?= $e($uid) ?>-name">
                 <span>Name</span>
@@ -46,7 +50,7 @@ $uid = 'contact-' . $ctx['uid'];
             </label>
         </div>
         <div class="cms-contact__foot">
-            <button class="cms-button cms-button--primary" type="submit"><?= $e($p['submitLabel'] ?? 'Send enquiry') ?></button>
+            <button class="cms-button cms-button--primary" type="submit" <?= \ExpertsAcademy\Studio\Forms\FormSupport::isPreview() ? 'disabled title="Preview mode"' : '' ?>><?= $e($p['submitLabel'] ?? 'Send enquiry') ?></button>
             <?php if (!empty($p['note'])): ?><p class="cms-contact__note"><?= $e($p['note']) ?></p><?php endif; ?>
         </div>
     </form>

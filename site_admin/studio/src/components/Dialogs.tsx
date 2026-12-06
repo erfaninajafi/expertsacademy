@@ -1,8 +1,10 @@
+// EA_MEDIA_PHASE5_FRONTEND_V1_20261206
 import * as Dialog from '@radix-ui/react-dialog';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { MediaItem } from '../types';
 import { permissionLabel, roleLabel, statusLabel } from '../i18n';
 import { PublishIssueDetails } from './PublishIssueDetails';
+import { MediaLibraryWorkspace } from './MediaLibraryWorkspace';
 
 interface ModalProps {
   open: boolean;
@@ -115,80 +117,13 @@ interface MediaProps {
   busy: boolean;
 }
 
-function FocalControls({ item, busy, onMeta }: { item: MediaItem; busy: boolean; onMeta?: MediaProps['onMeta'] }) {
-  const [x, setX] = useState(item.focal_x ?? 50);
-  const [y, setY] = useState(item.focal_y ?? 50);
-  if (!onMeta) return null;
-  return (
-    <details className="mt-1 text-[11px] text-slate-600">
-      <summary className="cursor-pointer">نقطهٔ کانونی</summary>
-      <div className="mt-1 flex items-center gap-1">
-        <label>X <input type="number" min={0} max={100} value={x} disabled={busy}
-          onChange={(event) => setX(Number(event.target.value))}
-          className="w-14 rounded border border-slate-300 px-1 py-0.5" /></label>
-        <label>Y <input type="number" min={0} max={100} value={y} disabled={busy}
-          onChange={(event) => setY(Number(event.target.value))}
-          className="w-14 rounded border border-slate-300 px-1 py-0.5" /></label>
-        <button type="button" disabled={busy} onClick={() => void onMeta(item.id, item.alt_text, x, y)}
-          className="rounded border border-slate-200 px-1.5 py-0.5 font-medium text-slate-700 disabled:opacity-40">ذخیره</button>
-      </div>
-    </details>
-  );
-}
-
+// EA_MEDIA_UI_V1: media manager (no backend or media record mutations).
 export function MediaDialog({ open, onOpenChange, items, onUpload, onMeta, busy }: MediaProps) {
-  const [alt, setAlt] = useState('');
-  const [query, setQuery] = useState('');
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (needle === '') return items;
-    return items.filter((item) => `${item.original_name} ${item.alt_text}`.toLowerCase().includes(needle));
-  }, [items, query]);
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="کتابخانهٔ رسانه"
-      description="تصاویر بر اساس نوع MIME بررسی، تغییر نام داده و بیرون از مسیرهای اجرایی ذخیره می‌شوند.">
-      <div className="grid gap-4">
-        <div className="rounded-xl border border-dashed border-slate-300 p-3">
-          <label className="text-xs font-medium text-slate-600">بارگذاری تصویر<input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/svg+xml"
-              className="mt-1 block w-full text-xs"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void onUpload(file, alt);
-                event.target.value = '';
-              }} />
-          </label>
-          <label className="mt-2 block text-xs font-medium text-slate-600">متن جایگزین<input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" maxLength={500}
-              value={alt} onChange={(event) => setAlt(event.target.value)} />
-          </label>
-          {busy && <p className="mt-2 text-xs text-indigo-700" role="status">در حال بارگذاری…</p>}
-        </div>
-        <label className="text-xs font-medium text-slate-600">جست‌وجوی رسانه<input type="search" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            placeholder="نام یا متن جایگزین" value={query} onChange={(event) => setQuery(event.target.value)} />
-        </label>
-        <ul aria-label="آیتم‌های رسانه" className="max-h-64 divide-y divide-slate-100 overflow-auto">
-          {visible.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-3 py-2">
-              <span className="flex min-w-0 items-center gap-2">
-                <img src={item.url} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded bg-slate-100 object-cover" />
-                <span className="min-w-0">
-                  <span className="block truncate text-sm text-slate-800">{item.original_name}</span>
-                  <span className="block truncate text-[11px] text-slate-600">
-                    {item.width && item.height ? `${item.width}×${item.height} · ` : ''}{item.mime_type}
-                  </span>
-                </span>
-              </span>
-              <span className="flex flex-col items-end gap-1">
-                <button type="button" className="rounded border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700"
-                  onClick={() => void navigator.clipboard?.writeText(item.id)}>کپی شناسه</button>
-                <FocalControls item={item} busy={busy} onMeta={onMeta} />
-              </span>
-            </li>
-          ))}
-          {visible.length === 0 && (
-            <li className="py-3 text-sm text-slate-600">{items.length === 0 ? 'هنوز رسانه‌ای بارگذاری نشده است.' : 'رسانه‌ای با این جست‌وجو پیدا نشد.'}</li>
-          )}
-        </ul>
-      </div>
+    <Modal open={open} onOpenChange={onOpenChange} title="مدیریت رسانه‌ها"
+      description="تصاویر و ویدئوها را جست‌وجو، آپلود و مدیریت کنید." wide>
+      <MediaLibraryWorkspace mode="manage" items={items} busy={busy}
+        onUpload={onUpload} onMeta={onMeta} allowVideoUpload={true} />
     </Modal>
   );
 }

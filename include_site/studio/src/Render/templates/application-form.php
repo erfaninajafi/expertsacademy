@@ -1,5 +1,6 @@
 <?php
 /** @var array $ctx */
+require_once dirname(__DIR__, 2) . '/Forms/FormSupport.php';
 $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
@@ -9,12 +10,21 @@ $uid = 'apply-' . $ctx['uid'];
 <div class="cms-apply cms-apply--<?= $e($variant) ?>">
     <div class="cms-apply__intro">
         <?php if (!empty($p['heading'])): ?><<?= $tag ?> class="cms-apply__title"><?= $e($p['heading']) ?></<?= $tag ?>><?php endif; ?>
-        <?php if (!empty($p['intro'])): ?><p class="cms-apply__copy"><?= nl2br($e($p['intro'])) ?></p><?php endif; ?>
+        <?php if (!empty($p['intro'])): ?><div class="cms-apply__copy cms-richtext ea-rich-intro">
+    <?php /* EA_RICHTEXT_INTRO_RENDER_SAFE_V1: sanitized HTML or escaped legacy plain text */ ?>
+    <?php $eaIntroContent = (string) $p['intro']; ?>
+    <?= preg_match('/\A\s*<(?:p|h2|h3|h4|ul|ol|blockquote|img|pre|hr|table)\b/i', $eaIntroContent) === 1
+        ? \ExpertsAcademy\Studio\Sanitizer::richText($eaIntroContent)
+        : nl2br($e($eaIntroContent)) ?>
+    </div><?php endif; ?>
         <?php if (!empty($p['deadline'])): ?><p class="cms-apply__deadline"><?= $e($p['deadline']) ?></p><?php endif; ?>
     </div>
 
-    <form class="cms-apply__form" method="post" action="">
-        <?php if ($variant === 'steps'): ?><p class="cms-apply__step-label">Step 1 of 3 · About you</p><?php endif; ?>
+    <form class="cms-apply__form" method="post" action="<?= $e(\ExpertsAcademy\Studio\Forms\FormSupport::endpoint()) ?>">
+        <?= \ExpertsAcademy\Studio\Forms\FormSupport::hidden('application-form', (string) ($ctx['locale'] ?? 'fa')) ?>
+        <?= \ExpertsAcademy\Studio\Forms\FormSupport::status('application-form', (string) ($ctx['locale'] ?? 'fa')) ?>
+        <?= \ExpertsAcademy\Studio\Forms\FormSupport::previewNotice((string) ($ctx['locale'] ?? 'fa')) ?>
+        <?php if ($variant === 'steps'): ?><p class="cms-apply__step-label"><?= ($ctx['locale'] ?? 'fa') === 'fa' ? 'اطلاعات درخواست' : 'Application details' ?></p><?php endif; ?>
         <fieldset class="cms-apply__group">
             <legend class="cms-apply__legend">About you</legend>
             <div class="cms-apply__fields">
@@ -34,7 +44,7 @@ $uid = 'apply-' . $ctx['uid'];
             </label>
         </fieldset>
         <div class="cms-apply__foot">
-            <button class="cms-button cms-button--primary" type="submit"><?= $e($p['submitLabel'] ?? 'Submit application') ?></button>
+            <button class="cms-button cms-button--primary" type="submit" <?= \ExpertsAcademy\Studio\Forms\FormSupport::isPreview() ? 'disabled title="Preview mode"' : '' ?>><?= $e($p['submitLabel'] ?? 'Submit application') ?></button>
             <?php if (!empty($p['note'])): ?><p class="cms-apply__note"><?= $e($p['note']) ?></p><?php endif; ?>
         </div>
     </form>

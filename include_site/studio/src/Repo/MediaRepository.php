@@ -24,8 +24,91 @@ final class MediaRepository
         'image/webp' => 'webp',
         'image/avif' => 'avif',
         'image/svg+xml' => 'svg',
+        'video/mp4' => 'mp4',
+        'video/webm' => 'webm',
     ];
-    private const MAX_BYTES = 8 * 1024 * 1024;
+    private const MAX_IMAGE_BYTES = 32 * 1024 * 1024;
+    private const MAX_VIDEO_BYTES = 256 * 1024 * 1024;
+    // EA_MEDIA_PHASE4_SAFE_V1_20261206
+
+
+    /**
+     * EA_MEDIA_URL_AND_SRCSET_ROUTE_V1_20261205
+     * Respect an explicit asset URL. Otherwise infer local subdirectory from
+     * the current PHP entrypoint; root-domain deployment remains root-relative.
+     */
+    private static function publicAssetBase(): string
+    {
+        $configured = rtrim(Env::string('asset_url', '/'), '/');
+        if ($configured !== '') {
+            return $configured;
+        }
+        $entry = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+        $folder = basename(dirname(__DIR__, 4));
+        $segment = '/' . $folder . '/';
+        $at = strpos($entry, $segment);
+        return $at === false ? '' : rtrim(substr($entry, 0, $at) . '/' . $folder, '/');
+    }
+
+    // EA_VIDEO_POSTER_32_256_V2_20261206: deterministic sidecar for uploaded videos.
+    // Input files have random server-generated names and were already MIME-checked.
+    private static function generateVideoPoster(string $source): void
+    {
+        $poster = $source . '.poster.jpg';
+        if (is_file($poster)) {
+            return;
+        }
+        $ffmpeg = '/usr/bin/ffmpeg';
+        $timeout = '/usr/bin/timeout';
+        if (!is_file($source) || !is_executable($ffmpeg) || !is_executable($timeout)
+            || !function_exists('exec')) {
+            Db::log('video poster: ffmpeg, timeout, or PHP exec unavailable');
+            return;
+        }
+        $temp = $poster . '.ea-' . bin2hex(random_bytes(6)) . '.jpg';
+        $generated = false;
+        foreach (['0.5', '0'] as $seek) {
+            $command = escapeshellarg($timeout) . ' -k 2 25 '
+                . escapeshellarg($ffmpeg)
+                . ' -hide_banner -loglevel error -nostdin -threads 1 -ss ' . $seek
+                . ' -i ' . escapeshellarg($source)
+                . ' -an -sn -dn -frames:v 1 -vf ' . escapeshellarg('scale=960:-2:force_original_aspect_ratio=decrease')
+                . ' -q:v 3 -y ' . escapeshellarg($temp) . ' 2>&1';
+            $output = [];
+            $status = -1;
+            exec($command, $output, $status);
+            if ($status === 0 && is_file($temp) && filesize($temp) > 0
+                && @getimagesize($temp) !== false) {
+                $generated = true;
+                break;
+            }
+            @unlink($temp);
+        }
+        if ($generated && @rename($temp, $poster)) {
+            @chmod($poster, 0644);
+        } else {
+            @unlink($temp);
+            Db::log('video poster extraction failed; original video preserved: ' . basename($source));
+        }
+    }
+
+    /** The URL is returned only for server-owned, existing sidecar files. */
+    public static function posterForVideoUrl(string $videoUrl): ?string
+    {
+        $path = parse_url($videoUrl, PHP_URL_PATH);
+        if (!is_string($path) || !preg_match(
+            '~(?:^|/)upload_site/(cms/[0-9]{4}/[0-9]{2}/[0-9a-f]{32}\\.(?:mp4|webm))$~i',
+            $path, $match
+        )) {
+            return null;
+        }
+        $key = $match[1];
+        $file = rtrim(Env::paths()['media'], '/') . '/' . substr($key, 4) . '.poster.jpg';
+        if (!is_file($file) || !is_readable($file)) {
+            return null;
+        }
+        return self::publicAssetBase() . '/upload_site/' . $key . '.poster.jpg';
+    }
 
     /** @return list<array<string,mixed>> */
     public function listing(int $limit = 100): array
@@ -36,9 +119,11 @@ final class MediaRepository
              FROM tbl_studio_media WHERE deleted_at IS NULL
              ORDER BY created_at DESC LIMIT {$limit}"
         );
-        $base = rtrim(Env::string('asset_url', '/'), '/');
+        $base = self::publicAssetBase();
         foreach ($rows as &$row) {
             $row['url'] = $base . '/upload_site/' . ltrim((string) $row['storage_key'], '/');
+            $row['poster_url'] = str_starts_with((string) $row['mime_type'], 'video/')
+                ? self::posterForVideoUrl($row['url']) : null;
             $row['width'] = $row['width'] !== null ? (int) $row['width'] : null;
             $row['height'] = $row['height'] !== null ? (int) $row['height'] : null;
         }
@@ -55,8 +140,8 @@ final class MediaRepository
         if ((int) $file['error'] !== UPLOAD_ERR_OK) {
             throw new Problem(400, 'The upload did not complete.');
         }
-        if ((int) $file['size'] <= 0 || (int) $file['size'] > self::MAX_BYTES) {
-            throw new Problem(413, 'The file must be between 1 byte and 8 MB.');
+        if ((int) $file['size'] <= 0 || (int) $file['size'] > self::MAX_VIDEO_BYTES) {
+            throw new Problem(413, 'The file must be between 1 byte and 256 MB.');
         }
         if (!is_uploaded_file((string) $file['tmp_name'])) {
             throw new Problem(400, 'Invalid upload.');
@@ -65,7 +150,11 @@ final class MediaRepository
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
         $mime = (string) $finfo->file((string) $file['tmp_name']);
         if (!isset(self::ALLOWED[$mime])) {
-            throw new Problem(415, 'Unsupported file type. Allowed: JPEG, PNG, WebP, AVIF, SVG.');
+            throw new Problem(415, 'Unsupported file type. Allowed: JPEG, PNG, WebP, AVIF, SVG, MP4, WebM.');
+        }
+        $isVideo = $mime === 'video/mp4' || $mime === 'video/webm';
+        if (!$isVideo && (int) $file['size'] > self::MAX_IMAGE_BYTES) {
+            throw new Problem(413, 'Images must be at most 32 MB.');
         }
         $extension = self::ALLOWED[$mime];
         $checksum = hash_file('sha256', (string) $file['tmp_name']);
@@ -83,7 +172,7 @@ final class MediaRepository
 
         $width = null;
         $height = null;
-        if ($mime !== 'image/svg+xml') {
+        if (!$isVideo && $mime !== 'image/svg+xml') {
             $size = @getimagesize($target);
             if (is_array($size)) {
                 $width = (int) $size[0];
@@ -101,12 +190,18 @@ final class MediaRepository
                 $checksum, $width, $height, mb_substr($alt, 0, 500), $actorId,
             ]
         );
-        try {
-            (new \ExpertsAcademy\Studio\Media\ImageOptimizer())->generate($id, $key, $mime, $width);
-        } catch (\Throwable $error) {
-            Db::log('image variants failed for ' . $id . ': ' . $error->getMessage());
+        if ($isVideo) {
+            self::generateVideoPoster($target);
         }
-        return ['id' => $id, 'storage_key' => $key, 'mime_type' => $mime, 'width' => $width, 'height' => $height, 'alt_text' => $alt];
+        if (!$isVideo) {
+            try {
+                (new \ExpertsAcademy\Studio\Media\ImageOptimizer())->generate($id, $key, $mime, $width);
+            } catch (\Throwable $error) {
+                Db::log('image variants failed for ' . $id . ': ' . $error->getMessage());
+            }
+        }
+        return ['id' => $id, 'storage_key' => $key, 'mime_type' => $mime, 'width' => $width, 'height' => $height, 'alt_text' => $alt,
+            'poster_url' => $isVideo ? self::posterForVideoUrl(self::publicAssetBase() . '/upload_site/' . $key) : null];
     }
 
     /** Update alt text and the focal point (percent, 0-100). */
@@ -165,12 +260,20 @@ final class MediaRepository
             $variants[(string) $variant['media_id']][] = $variant;
         }
         $map = [];
-        $base = rtrim(Env::string('asset_url', '/'), '/');
+        $base = self::publicAssetBase();
         foreach ($rows as $row) {
             $id = (string) $row['id'];
             $srcset = [];
+            // EA_MEDIA_URL_AND_SRCSET_ROUTE_V1_20261205: avoid broken responsive images.
+            // A missing generated variant can override a working <img src> in browsers.
             foreach ($variants[$id] ?? [] as $variant) {
-                $srcset[] = $base . '/upload_site/' . ltrim((string) $variant['storage_key'], '/')
+                $variantKey = (string) ($variant['storage_key'] ?? '');
+                $variantFile = rtrim(Env::paths()['media'], '/') . '/' . substr($variantKey, 4);
+                if (!str_starts_with($variantKey, 'cms/') || str_contains($variantKey, '..')
+                    || !is_file($variantFile) || !is_readable($variantFile)) {
+                    continue;
+                }
+                $srcset[] = $base . '/upload_site/' . ltrim($variantKey, '/')
                     . ' ' . (int) $variant['width'] . 'w';
             }
             $map[$id] = [
