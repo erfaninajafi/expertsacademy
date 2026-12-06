@@ -312,6 +312,8 @@ export interface MediaItem {
   mime_type: string;
   alt_text: string;
   url: string;
+  // EA_VIDEO_POSTER_32_256_V2_20261206: generated still frame of an uploaded MP4/WebM.
+  poster_url?: string | null;
   width: number | null;
   height: number | null;
   focal_x?: number;

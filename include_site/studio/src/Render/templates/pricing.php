@@ -5,6 +5,25 @@ use ExpertsAcademy\Studio\Render\Partial;
 $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
+// EA_PRICING_CURRENCY_LOCALE_V1: display units depend on the page language.
+// This formats only numeric prices; it never converts or changes stored amounts.
+$locale = ($ctx['locale'] ?? 'en') === 'fa' ? 'fa' : 'en';
+$formatPrice = static function (mixed $value) use ($locale): string {
+    $raw = trim((string) $value);
+    if ($raw === '') {
+        return '';
+    }
+    $amount = preg_replace('/\A\s*(?:US\$|\$|USD|تومان)\s*|\s*(?:تومان|US\$|\$|USD)\s*\z/iu', '', $raw);
+    if ($amount === null) {
+        return $raw;
+    }
+    $amount = trim($amount);
+    // "Custom", "Free" and other non-numeric labels remain unchanged.
+    if (preg_match('/\A[0-9۰-۹٠-٩]+(?:[.,٬٫،\s][0-9۰-۹٠-٩]+)*\z/u', $amount) !== 1) {
+        return $raw;
+    }
+    return $locale === 'fa' ? $amount . ' تومان' : '$' . $amount;
+};
 $tag = 'h' . $ctx['headingLevel'];
 $plans = is_array($p['plans'] ?? null) ? $p['plans'] : [];
 $features = static function (array $plan): array {
@@ -24,7 +43,13 @@ $featured ??= $plans[0] ?? null;
 <div class="cms-pricing cms-pricing--<?= $e($variant) ?>">
     <header class="cms-pricing__head">
         <?php if (!empty($p['heading'])): ?><<?= $tag ?> class="cms-pricing__title"><?= $e($p['heading']) ?></<?= $tag ?>><?php endif; ?>
-        <?php if (!empty($p['intro'])): ?><p class="cms-intro"><?= nl2br($e($p['intro'])) ?></p><?php endif; ?>
+        <?php if (!empty($p['intro'])): ?><div class="cms-intro cms-richtext ea-rich-intro">
+    <?php /* EA_RICHTEXT_INTRO_RENDER_SAFE_V1: sanitized HTML or escaped legacy plain text */ ?>
+    <?php $eaIntroContent = (string) $p['intro']; ?>
+    <?= preg_match('/\A\s*<(?:p|h2|h3|h4|ul|ol|blockquote|img|pre|hr|table)\b/i', $eaIntroContent) === 1
+        ? \ExpertsAcademy\Studio\Sanitizer::richText($eaIntroContent)
+        : nl2br($e($eaIntroContent)) ?>
+    </div><?php endif; ?>
     </header>
 
     <?php if ($variant === 'comparison'): ?>
@@ -37,7 +62,7 @@ $featured ??= $plans[0] ?? null;
                         <?php foreach ($plans as $plan): ?>
                             <th scope="col" class="<?= ($plan['featured'] ?? 'no') === 'yes' ? 'is-featured' : '' ?>">
                                 <span class="cms-pricing__name"><?= $e($plan['name'] ?? '') ?></span>
-                                <span class="cms-pricing__price"><?= $e($plan['price'] ?? '') ?></span>
+                                <span class="cms-pricing__price"><bdi dir="<?= $locale === 'fa' ? 'rtl' : 'ltr' ?>"><?= $e($formatPrice($plan['price'] ?? '')) ?></bdi></span>
                                 <?php if (!empty($plan['period'])): ?><span class="cms-pricing__period"><?= $e($plan['period']) ?></span><?php endif; ?>
                             </th>
                         <?php endforeach; ?>
@@ -80,7 +105,7 @@ $featured ??= $plans[0] ?? null;
             <article class="cms-pricing__feature">
                 <p class="cms-eyebrow">Most chosen</p>
                 <h3 class="cms-pricing__name"><?= $e($featured['name'] ?? '') ?></h3>
-                <p class="cms-pricing__price"><?= $e($featured['price'] ?? '') ?><span><?= $e($featured['period'] ?? '') ?></span></p>
+                <p class="cms-pricing__price"><bdi dir="<?= $locale === 'fa' ? 'rtl' : 'ltr' ?>"><?= $e($formatPrice($featured['price'] ?? '')) ?></bdi><span><?= $e($featured['period'] ?? '') ?></span></p>
                 <?php if (!empty($featured['summary'])): ?><p class="cms-pricing__summary"><?= nl2br($e($featured['summary'])) ?></p><?php endif; ?>
                 <ul class="cms-pricing__features">
                     <?php foreach ($features($featured) as $line): ?><li><?= $e($line) ?></li><?php endforeach; ?>
@@ -97,7 +122,7 @@ $featured ??= $plans[0] ?? null;
                             <?php if (!empty($plan['summary'])): ?><p class="cms-pricing__summary"><?= nl2br($e($plan['summary'])) ?></p><?php endif; ?>
                         </div>
                         <div class="cms-pricing__row-price">
-                            <span class="cms-pricing__price"><?= $e($plan['price'] ?? '') ?></span>
+                            <span class="cms-pricing__price"><bdi dir="<?= $locale === 'fa' ? 'rtl' : 'ltr' ?>"><?= $e($formatPrice($plan['price'] ?? '')) ?></bdi></span>
                             <?php if (!empty($plan['cta']['label'])): ?>
                                 <a class="cms-button cms-button--ghost" href="<?= $e($plan['cta']['href'] ?? '/') ?>"><?= $e($plan['cta']['label']) ?></a>
                             <?php endif; ?>
@@ -112,7 +137,7 @@ $featured ??= $plans[0] ?? null;
                 <li class="cms-pricing__tier<?= ($plan['featured'] ?? 'no') === 'yes' ? ' is-featured' : '' ?>">
                     <?php if (($plan['featured'] ?? 'no') === 'yes'): ?><p class="cms-pricing__flag">Most chosen</p><?php endif; ?>
                     <h3 class="cms-pricing__name"><?= $e($plan['name'] ?? '') ?></h3>
-                    <p class="cms-pricing__price"><?= $e($plan['price'] ?? '') ?><span><?= $e($plan['period'] ?? '') ?></span></p>
+                    <p class="cms-pricing__price"><bdi dir="<?= $locale === 'fa' ? 'rtl' : 'ltr' ?>"><?= $e($formatPrice($plan['price'] ?? '')) ?></bdi><span><?= $e($plan['period'] ?? '') ?></span></p>
                     <?php if (!empty($plan['summary'])): ?><p class="cms-pricing__summary"><?= nl2br($e($plan['summary'])) ?></p><?php endif; ?>
                     <ul class="cms-pricing__features">
                         <?php foreach ($features($plan) as $line): ?><li><?= $e($line) ?></li><?php endforeach; ?>

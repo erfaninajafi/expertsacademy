@@ -7,8 +7,16 @@ $variant = $ctx['variant'];
 $tag = 'h' . $ctx['headingLevel'];
 $image = isset($p['image']['id']) ? $ctx['media']($p['image']['id']) : null;
 $alt = (string) ($p['image']['alt'] ?? '');
+// EA_HERO_IMAGE_CONTROLS_V1: restrict class names to code-owned values, never user-authored CSS.
+$heroSize = (string) ($p['imageSize'] ?? 'default');
+$heroSize = in_array($heroSize, ['default', 'compact', 'balanced', 'large', 'dominant', 'full'], true) ? $heroSize : 'default';
+$heroAspect = (string) ($p['imageAspect'] ?? 'default');
+$heroAspect = in_array($heroAspect, ['default', 'landscape', 'wide', 'square', 'portrait'], true) ? $heroAspect : 'default';
+$heroFit = (string) ($p['imageFit'] ?? 'cover');
+$heroFit = in_array($heroFit, ['cover', 'contain'], true) ? $heroFit : 'cover';
+$heroCustom = $heroSize !== 'default' || $heroAspect !== 'default' || $heroFit !== 'cover';
 ?>
-<div class="cms-hero cms-hero--<?= $e($variant) ?>">
+<div class="cms-hero cms-hero--<?= $e($variant) ?> cms-hero--image-<?= $e($heroSize) ?> cms-hero--aspect-<?= $e($heroAspect) ?> cms-hero--fit-<?= $e($heroFit) ?><?= $heroCustom ? ' cms-hero--custom-image' : '' ?>">
     <div class="cms-hero__body">
         <?php if (!empty($p['eyebrow'])): ?><p class="cms-eyebrow"><?= $e($p['eyebrow']) ?></p><?php endif; ?>
         <<?= $tag ?> class="cms-display"><?= $e($p['heading']) ?></<?= $tag ?>>

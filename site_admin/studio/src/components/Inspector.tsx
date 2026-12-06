@@ -6,6 +6,7 @@ import { MediaPicker } from './MediaPicker';
 import { deviceLabel } from '../i18n';
 import type { ApiClient } from '../api';
 import { PublishedThemePanel } from './PublishedThemePanel';
+import './Inspector.css';
 
 interface Props {
   api: ApiClient;
@@ -21,12 +22,13 @@ interface Props {
 type Tab = 'page' | 'section' | 'block';
 
 const inputClass =
-  'w-full min-h-8 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs leading-5 text-slate-900 transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100';
-const labelClass = 'mb-1 block text-[11px] font-medium leading-5 text-slate-600';
+  'w-full min-h-9 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] leading-5 text-slate-900 transition-colors focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100';
+const labelClass = 'mb-1 block text-[13px] font-medium leading-5 text-slate-600';
 const cardClass = 'rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm';
 
 const DEVICES: Device[] = ['desktop', 'tablet', 'mobile'];
 
+// EA_INSPECTOR_LEFT_UI_REDESIGN_V1 - accessible, compact collapsible groups.
 function Row({ title, children, defaultOpen = true }: {
   title: string;
   children: React.ReactNode;
@@ -34,21 +36,17 @@ function Row({ title, children, defaultOpen = true }: {
 }) {
   const [expanded, setExpanded] = useState(defaultOpen);
   return (
-    <section className={cardClass} data-ea-inspector-collapsible="stage11" data-ea-inspector-style="compact-v2">
-      <h3 className="m-0">
+    <section className={`ea-inspector-group${expanded ? ' is-open' : ''}`}>
+      <h3 className="ea-inspector-group-heading">
         <button type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}
-          className="flex w-full items-center justify-between gap-2 rounded-lg px-1.5 py-1 text-right text-[11px] font-semibold leading-5 text-slate-700 transition-colors hover:bg-slate-50 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-500">
-          <span className="min-w-0 flex-1">{title}</span>
-          <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
-            {expanded ? '−' : '+'}
-          </span>
+          className="ea-inspector-group-toggle">
+          <span className="ea-inspector-group-heading-text">{title}</span>
+          <svg className="ea-inspector-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
       </h3>
-      {expanded && (
-        <div className="mt-2.5 rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 sm:p-3">
-          <div className="grid gap-3.5">{children}</div>
-        </div>
-      )}
+      {expanded && <div className="ea-inspector-group-content">{children}</div>}
     </section>
   );
 }
@@ -216,6 +214,7 @@ function SectionPanel({ section, canEdit, onDeleteSection }: { section: PageSect
   const updateSection = useEditor((state) => state.updateSection);
   const setLayout = useEditor((state) => state.setSectionLayout);
   const setDevices = useEditor((state) => state.setDevices);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
   return (
     <div className="grid gap-3">
       <Row title="تنظیمات بخش">
@@ -261,8 +260,22 @@ function SectionPanel({ section, canEdit, onDeleteSection }: { section: PageSect
             ))}
           </div>
         </fieldset>
-        <button type="button" disabled={!canEdit} onClick={() => onDeleteSection(section.id)}
-          className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40">حذف بخش</button>
+      </Row>
+      <Row title="عملیات بخش" defaultOpen={false}>
+        <div className="ea-inspector-danger">
+          {!deleteConfirm ? (
+            <button type="button" className="ea-inspector-danger-button" disabled={!canEdit}
+              onClick={() => setDeleteConfirm(true)}>حذف این بخش</button>
+          ) : (
+            <div className="ea-inspector-danger-confirm" role="alert">
+              این بخش و تمام بلوک‌های داخل آن حذف می‌شوند. آیا مطمئن هستید؟
+              <div className="ea-inspector-danger-buttons">
+                <button type="button" disabled={!canEdit} onClick={() => { setDeleteConfirm(false); onDeleteSection(section.id); }}>بله، حذف شود</button>
+                <button type="button" onClick={() => setDeleteConfirm(false)}>انصراف</button>
+              </div>
+            </div>
+          )}
+        </div>
       </Row>
     </div>
   );
@@ -285,7 +298,7 @@ function BlockPanel({ document, definition, canEdit, media, onUpload }: { docume
 
   return (
     <div className="grid gap-3">
-      <Row title={definition.label}>
+      <Row title="نوع و گونه بلوک">
         <label className="text-xs font-medium text-slate-600">گونه
           <select className={inputClass} value={component.variant} disabled={!canEdit}
             onChange={(event) => setvariants(component.id, event.target.value)}>
@@ -422,6 +435,7 @@ function BlockPanel({ document, definition, canEdit, media, onUpload }: { docume
   );
 }
 
+// EA_INSPECTOR_LEFT_UI_REDESIGN_V1: the actual visual LEFT panel in RTL layout.
 export function Inspector({ api, document, definitions, section, canEdit, media, onUpload, onDeleteSection }: Props) {
   const selected = useEditor((state) => state.selected);
   const component = findComponent(document, selected);
@@ -436,6 +450,16 @@ export function Inspector({ api, document, definitions, section, canEdit, media,
     () => document.sections.find((item) => item.id === section?.id) ?? null,
     [document.sections, section?.id],
   );
+  const componentSection = useMemo(() => component
+    ? document.sections.find((item) => item.components.some((entry) => entry.id === component.id)) ?? null
+    : null,
+    [component?.id, document.sections],
+  );
+  const locationLabel = component
+    ? `${document.title} / ${componentSection?.label || 'بخش'} / ${definition?.label || component.type}`
+    : visibleSection ? `${document.title} / ${visibleSection.label}` : document.title;
+  const selectedTitle = component ? definition?.label || component.type
+    : visibleSection?.label || document.title;
 
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: 'page', label: 'صفحه' },
@@ -444,33 +468,50 @@ export function Inspector({ api, document, definitions, section, canEdit, media,
   ];
 
   return (
-    <aside aria-label="بازرس" className="flex h-full flex-col">
-      <div role="tablist" aria-label="بخش‌های بازرس" className="mb-2 flex gap-1 rounded-lg bg-slate-100 p-1">
-        {tabs.map((item) => (
-          <button key={item.id} type="button" role="tab" aria-selected={tab === item.id}
-            disabled={item.id === 'block' && !component}
-            onClick={() => setTab(item.id)}
-            className={`flex-1 rounded-md px-2 py-1.5 text-[11px] font-medium disabled:opacity-40 ${
-              tab === item.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-            }`}>
-            {item.label}
-          </button>
-        ))}
+    <aside aria-label="تنظیمات صفحه، بخش و بلوک" className="ea-inspector-root" dir="rtl">
+      <div className="ea-inspector-fixed-header">
+        <div className="ea-inspector-topline">
+          <span className="ea-inspector-logo" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <path d="M4 7h16M7 12h10M10 17h4" strokeLinecap="round" />
+              <circle cx="8" cy="7" r="2" fill="currentColor" stroke="white" />
+              <circle cx="16" cy="12" r="2" fill="currentColor" stroke="white" />
+              <circle cx="12" cy="17" r="2" fill="currentColor" stroke="white" />
+            </svg>
+          </span>
+          <span className="ea-inspector-heading">پنل تنظیمات</span>
+          <span className="ea-inspector-caption">Page Studio</span>
+        </div>
+        <div className="ea-inspector-context">
+          <span className="ea-inspector-context-eyebrow">آیتم انتخاب‌شده</span>
+          <strong className="ea-inspector-context-title" title={selectedTitle}>{selectedTitle}</strong>
+          <span className="ea-inspector-breadcrumb" title={locationLabel}>{locationLabel}</span>
+        </div>
+        <div role="tablist" aria-label="نوع تنظیمات" className="ea-inspector-tabs">
+          {tabs.map((item) => (
+            <button key={item.id} type="button" role="tab" aria-selected={tab === item.id}
+              disabled={item.id === 'block' && !component}
+              onClick={() => setTab(item.id)}
+              className={`ea-inspector-tab${tab === item.id ? ' is-selected' : ''}`}>
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="overflow-y-auto pb-6">
+      <div className="ea-inspector-scroll" role="tabpanel" aria-label={`تنظیمات ${tabs.find((item) => item.id === tab)?.label ?? 'صفحه'}`}>
         {tab === 'page' && <PublishedThemePanel api={api} document={document} canEdit={canEdit} />}
         {tab === 'page' && <PagePanel document={document} canEdit={canEdit} media={media} />}
         {tab === 'section' && visibleSection && (
-          <SectionPanel section={visibleSection} canEdit={canEdit} onDeleteSection={onDeleteSection} />
+          <SectionPanel key={visibleSection.id} section={visibleSection} canEdit={canEdit} onDeleteSection={onDeleteSection} />
         )}
-        {tab === 'section' && !visibleSection && <p className="text-sm text-slate-500">برای ویرایش، سرصفحهٔ یک بخش را انتخاب کنید.</p>}
+        {tab === 'section' && !visibleSection && <div className="ea-inspector-empty">برای ویرایش بخش، سربرگ یک بخش را روی بوم انتخاب کنید.</div>}
         {tab === 'block' && component && definition && (
-          <BlockPanel document={document} definition={definition} canEdit={canEdit} media={media} onUpload={onUpload} />
+          <BlockPanel key={component.id} document={document} definition={definition} canEdit={canEdit} media={media} onUpload={onUpload} />
         )}
         {tab === 'block' && (!component || !definition) && (
-          <p className="text-sm text-slate-500">
-            {component ? `Unknown component type: ${component.type}` : 'یک بلوک را روی بوم انتخاب کنید.'}
-          </p>
+          <div className="ea-inspector-empty">
+            {component ? `نوع بلوک ناشناخته است: ${component.type}` : 'برای ویرایش بلوک، آن را روی بوم انتخاب کنید.'}
+          </div>
         )}
       </div>
     </aside>

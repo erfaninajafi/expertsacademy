@@ -10,6 +10,8 @@ use ExpertsAcademy\Studio\Sanitizer;
 use ExpertsAcademy\Studio\Seo\SeoRenderer;
 use Throwable;
 
+require_once __DIR__ . '/DesignSystemCssBridge.php';
+
 /**
  * Deterministic server-side renderer for the page contract.
  *
@@ -35,14 +37,14 @@ final class Renderer
             . "form-action 'self'; frame-ancestors 'self'";
     }
 
-    public function document(array $document, string $cssHref, string $runtimeHref = '', string $pageUrl = ''): string
+    public function document(array $document, string $cssHref, string $runtimeHref = '', string $pageUrl = '', bool $includeGlobalFooter = true): string
     {
         $tokens = $document['theme']['tokens'] ?? DesignTokens::defaults();
         $direction = $document['direction'] === 'rtl' ? 'rtl' : 'ltr';
         $title = (string) ($document['seo']['title'] ?: $document['title']);
         $description = (string) ($document['seo']['description'] ?? '');
         $keywords = implode(', ', array_map('strval', $document['seo']['keywords'] ?? []));
-        $css = DesignTokens::css($tokens) . $this->layoutCss($document);
+        $css = DesignTokens::css($tokens) . $this->layoutCss($document) . DesignSystemCssBridge::css($tokens, $document);
 
         $head = '<!doctype html><html lang="' . Html::e($document['locale']) . '" dir="' . $direction . '"><head>'
             . '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -58,7 +60,42 @@ final class Renderer
             ? '<script src="' . Html::e($runtimeHref) . '" defer></script>'
             : '';
 
-        return $head . $this->fragment($document) . $script . '</body></html>';
+        // EA_COOKIE_CONSENT_V1: load consent handler only on documents containing the component.
+        $cookieScript = '';
+        if ($this->hasCookieConsent($document)) {
+            $cookieHref = preg_replace(
+                '~asset_site/css/cms-pages\.css(?:\?.*)?$~',
+                'asset_site/js/cms-cookie-consent.js',
+                $cssHref
+            );
+            if (is_string($cookieHref) && $cookieHref !== $cssHref) {
+                $cookieScript = '<script src="' . Html::e($cookieHref) . '" defer></script>';
+            }
+        }
+
+        // EA_GLOBAL_FOOTER_RENDERER_V1: use the same public footer as legacy pages.
+        return $head . $this->fragment($document, $includeGlobalFooter)
+            . ($includeGlobalFooter ? $this->sharedFooter($document) : '')
+            . $script . $cookieScript . '</body></html>';
+    }
+
+    // EA_COOKIE_CONSENT_V1: lightweight document-level dependency detection.
+    private function hasCookieConsent(array $document): bool
+    {
+        foreach ($document['sections'] ?? [] as $section) {
+            foreach ($section['components'] ?? [] as $component) {
+                if (($component['type'] ?? '') === 'cookie-consent') {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private function sharedFooter(array $document): string
+    {
+        require_once dirname(__DIR__, 3) . '/global_footer.php';
+        return \ea_render_global_footer((string) ($document['locale'] ?? 'fa'));
     }
 
     public function needsRuntime(array $document): bool
@@ -66,20 +103,20 @@ final class Renderer
         return $this->hasMotion($document);
     }
 
-    public function fragment(array $document): string
+    public function fragment(array $document, bool $excludeLocalFooter = false): string
     {
         $tokens = $document['theme']['tokens'] ?? DesignTokens::defaults();
         $direction = $document['direction'] === 'rtl' ? 'rtl' : 'ltr';
         $html = '<div class="cms-page" dir="' . $direction . '" lang="' . Html::e($document['locale']) . '">'
-            . '<style>' . DesignTokens::css($tokens) . $this->layoutCss($document) . '</style>';
+            . '<style>' . DesignTokens::css($tokens) . $this->layoutCss($document) . DesignSystemCssBridge::css($tokens, $document) . '</style>';
 
         foreach ($document['sections'] as $sectionIndex => $section) {
-            $html .= $this->section($section, (int) $sectionIndex);
+            $html .= $this->section($section, (int) $sectionIndex, $excludeLocalFooter, (string) ($document['locale'] ?? 'en'));
         }
         return $html . '</div>';
     }
 
-    private function section(array $section, int $index): string
+    private function section(array $section, int $index, bool $excludeLocalFooter = false, string $locale = 'en'): string
     {
         $layout = $section['layout'];
         $classes = Html::classes(
@@ -103,7 +140,14 @@ final class Renderer
         ]);
         $inner = '';
         foreach ($section['components'] as $component) {
-            $inner .= $this->component($component, (int) $layout['columns']);
+            // A page-local Footer is superseded by the site-wide footer, without deleting document data.
+            if ($excludeLocalFooter && ($component['type'] ?? '') === 'footer') {
+                continue;
+            }
+            $inner .= $this->component($component, (int) $layout['columns'], $locale);
+        }
+        if ($excludeLocalFooter && $inner === '' && count($section['components']) > 0) {
+            return '';
         }
         $grid = '<div class="cms-grid">' . $inner . '</div>';
 
@@ -114,7 +158,7 @@ final class Renderer
         return '<section' . $attributes . '>' . $container . '</section>';
     }
 
-    private function component(array $component, int $sectionColumns): string
+    private function component(array $component, int $sectionColumns, string $locale = 'en'): string
     {
         $definition = ComponentRegistry::get((string) $component['type']);
         if ($definition === null) {
@@ -131,6 +175,7 @@ final class Renderer
             'component'    => $component,
             'props'        => $component['props'],
             'variant'      => $variant,
+            'locale'       => $locale, // EA_PRICING_CURRENCY_LOCALE_V1
             'headingLevel' => $headingLevel,
             'uid'          => $uid,
             'e'            => static fn (mixed $value): string => Html::e($value),

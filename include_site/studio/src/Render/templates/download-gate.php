@@ -1,5 +1,6 @@
 <?php
 /** @var array $ctx */
+require_once dirname(__DIR__, 2) . '/Forms/FormSupport.php';
 $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
@@ -12,10 +13,15 @@ $uid = 'download-' . $ctx['uid'];
         <?php if (!empty($p['body'])): ?><p class="cms-download__body"><?= nl2br($e($p['body'])) ?></p><?php endif; ?>
         <?php if (!empty($p['fileLabel'])): ?><p class="cms-download__file"><?= $e($p['fileLabel']) ?></p><?php endif; ?>
     </div>
-    <form class="cms-download__form" method="post" action="">
+    <p style="font-size:.875rem;color:#596b7d"><?= ($ctx['locale'] ?? 'fa') === 'fa' ? 'ارسال خودکار ایمیل یا فایل در این مرحله فعال نیست؛ درخواست شما در پنل ثبت می‌شود.' : 'Automatic email or file delivery is not enabled. Your request will be recorded.' ?></p>
+    <form class="cms-download__form" method="post" action="<?= $e(\ExpertsAcademy\Studio\Forms\FormSupport::endpoint()) ?>">
+        <?= \ExpertsAcademy\Studio\Forms\FormSupport::hidden('download-gate', (string) ($ctx['locale'] ?? 'fa')) ?>
+        <?= \ExpertsAcademy\Studio\Forms\FormSupport::status('download-gate', (string) ($ctx['locale'] ?? 'fa')) ?>
+        <?= \ExpertsAcademy\Studio\Forms\FormSupport::previewNotice((string) ($ctx['locale'] ?? 'fa')) ?>
         <label class="sr-only" for="<?= $e($uid) ?>-email">Email address</label>
         <input id="<?= $e($uid) ?>-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
-        <button class="cms-button cms-button--primary" type="submit"><?= $e($p['submitLabel'] ?? 'Send the guide') ?></button>
+        <?= \ExpertsAcademy\Studio\Forms\FormSupport::consent((string) ($ctx['locale'] ?? 'fa')) ?>
+        <button class="cms-button cms-button--primary" type="submit" <?= \ExpertsAcademy\Studio\Forms\FormSupport::isPreview() ? 'disabled title="Preview mode"' : '' ?>><?= $e($p['submitLabel'] ?? 'Send the guide') ?></button>
     </form>
     <?php if (!empty($p['fileHref'])): ?>
         <a class="cms-download__direct" href="<?= $e($p['fileHref']) ?>">Direct download</a>

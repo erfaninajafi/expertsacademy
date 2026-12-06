@@ -149,6 +149,50 @@
 .cms-hero__media--wide { margin-top: 2rem; }
 .cms-hero--editorial .cms-hero__figure { aspect-ratio: 4 / 3; }
 
+
+/* EA_HERO_IMAGE_CONTROLS_V1 — configurable Hero image; old pages retain default layout. */
+.cms-hero__media { min-width: 0; max-width: 100%; }
+.cms-hero--custom-image .cms-hero__media .cms-figure {
+    position: relative; width: 100%; margin: 0;
+    aspect-ratio: var(--cms-hero-image-aspect, 5 / 4);
+    overflow: hidden; border-radius: var(--cms-radius-medium);
+}
+.cms-hero--custom-image.cms-hero--editorial .cms-hero__media .cms-figure { --cms-hero-image-aspect: 4 / 3; }
+.cms-hero--custom-image .cms-hero__media .cms-figure__img {
+    position: absolute; inset: 0; display: block;
+    width: 100%; height: 100%;
+    object-fit: cover; border-radius: inherit;
+}
+.cms-hero--custom-image.cms-hero--fit-contain .cms-hero__media .cms-figure__img {
+    object-fit: contain;
+    background: var(--cms-surface, #fff);
+}
+.cms-hero--custom-image.cms-hero--aspect-landscape .cms-hero__media .cms-figure { --cms-hero-image-aspect: 4 / 3; }
+.cms-hero--custom-image.cms-hero--aspect-wide .cms-hero__media .cms-figure { --cms-hero-image-aspect: 16 / 9; }
+.cms-hero--custom-image.cms-hero--aspect-square .cms-hero__media .cms-figure { --cms-hero-image-aspect: 1 / 1; }
+.cms-hero--custom-image.cms-hero--aspect-portrait .cms-hero__media .cms-figure { --cms-hero-image-aspect: 3 / 4; }
+/* Image takes a proportion of the two-column Hero, not a fixed pixel size. */
+.cms-hero--image-compact:not(.cms-hero--centered) { grid-template-columns: minmax(0, 1.45fr) minmax(0, .55fr); }
+.cms-hero--image-balanced:not(.cms-hero--centered) { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
+.cms-hero--image-large:not(.cms-hero--centered) { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+.cms-hero--image-dominant:not(.cms-hero--centered) { grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); }
+.cms-hero--image-full:not(.cms-hero--centered) { grid-template-columns: minmax(0, 1fr); }
+/* Centered Hero keeps its single-column layout; these options cap image width. */
+.cms-hero--centered.cms-hero--image-compact .cms-hero__media { max-width: 520px; margin-inline: auto; width: 100%; }
+.cms-hero--centered.cms-hero--image-balanced .cms-hero__media { max-width: 720px; margin-inline: auto; width: 100%; }
+.cms-hero--centered.cms-hero--image-large .cms-hero__media { max-width: 960px; margin-inline: auto; width: 100%; }
+.cms-hero--centered.cms-hero--image-dominant .cms-hero__media,
+.cms-hero--centered.cms-hero--image-full .cms-hero__media { width: 100%; max-width: none; }
+@media (max-width: 1023px) {
+    .cms-hero--image-compact:not(.cms-hero--centered),
+    .cms-hero--image-balanced:not(.cms-hero--centered),
+    .cms-hero--image-large:not(.cms-hero--centered),
+    .cms-hero--image-dominant:not(.cms-hero--centered),
+    .cms-hero--image-full:not(.cms-hero--centered) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* Prose */
 .cms-prose--two-column .cms-richtext { columns: 2; column-gap: 2.5rem; }
 .cms-prose--two-column .cms-richtext > * { break-inside: avoid; }
@@ -683,6 +727,9 @@
 .cms-video { display: grid; gap: clamp(1.2rem, 3vw, 2rem); align-items: center; }
 .cms-video__frame { position: relative; display: block; overflow: hidden; border-radius: var(--cms-radius-medium); background: var(--cms-surface); }
 .cms-video__poster { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+/* EXA_VIDEO_NATIVE_PLAYER_PHASE2_V1: predictable, accessible native player dimensions. */
+.cms-video__native-frame { width: 100%; }
+.cms-video__native { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; background: #101923; }
 .cms-video__frame .cms-figure { margin: 0; }
 .cms-video__play { position: absolute; inset-inline-start: 50%; top: 50%; transform: translate(-50%, -50%); width: 3.6rem; height: 3.6rem; border-radius: 999px; display: grid; place-items: center; background: var(--cms-brand); color: var(--cms-on-brand); font-size: 0.9rem; padding-inline-start: 0.15rem; }
 .cms-video__duration { position: absolute; inset-inline-end: 0.8rem; bottom: 0.8rem; background: rgba(0,0,0,.72); color: #fff; font-size: 0.72rem; padding: 0.18rem 0.45rem; border-radius: 999px; }
@@ -1359,3 +1406,199 @@
     .cms-partners--mosaic .cms-partners__list { grid-template-columns: 1fr; }
     .cms-partners--mosaic .cms-partners__item:first-child { grid-column: auto; grid-row: auto; }
 }
+
+/* EA_RICHTEXT_OUTPUT_STYLES_V1: sanitized CMS paragraphs and lists. */
+.ea-rich-intro { overflow-wrap:anywhere; }
+.ea-rich-intro :is(p,h2,h3,h4,li) { unicode-bidi:isolate; }
+.ea-rich-intro :is(p,h2,h3,h4)[dir="rtl"] { direction:rtl; }
+.ea-rich-intro :is(p,h2,h3,h4)[dir="ltr"] { direction:ltr; }
+.ea-rich-intro ul { list-style:disc outside; padding-inline-start:1.5rem; }
+.ea-rich-intro ol { list-style:decimal outside; padding-inline-start:1.5rem; }
+.ea-rich-intro li { display:list-item; }
+.ea-rich-intro p { margin-block:.35em; }
+.ea-rich-intro a { text-decoration:underline; }
+
+/* EA_EDITOR_DOCS_PUBLIC_V1: public rendering of sanitized rich text. */
+.cms-richtext,.ea-rich-intro{overflow-wrap:anywhere;max-width:100%}
+.cms-richtext img,.ea-rich-intro img{display:block;max-width:100%;height:auto;object-fit:contain;margin:1rem auto;border-radius:8px}
+.cms-richtext ul[data-type="taskList"],.ea-rich-intro ul[data-type="taskList"]{list-style:none;padding-inline-start:0}
+.cms-richtext ul[data-type="taskList"] li[data-type="taskItem"],.ea-rich-intro ul[data-type="taskList"] li[data-type="taskItem"]{position:relative;list-style:none;padding-inline-start:1.8em}
+.cms-richtext ul[data-type="taskList"] li[data-type="taskItem"]::before,.ea-rich-intro ul[data-type="taskList"] li[data-type="taskItem"]::before{content:"";position:absolute;inset-inline-start:0;top:.45em;width:1em;height:1em;border:1.5px solid #7e89a1;border-radius:4px}
+.cms-richtext ul[data-type="taskList"] li[data-type="taskItem"][data-checked="true"]::before,.ea-rich-intro ul[data-type="taskList"] li[data-type="taskItem"][data-checked="true"]::before{content:"✓";display:grid;place-items:center;font-size:.8em;color:#fff;background:#3c64c3;border-color:#3c64c3}
+.cms-richtext ul[data-type="taskList"] li[data-type="taskItem"][data-checked="true"],.ea-rich-intro ul[data-type="taskList"] li[data-type="taskItem"][data-checked="true"]{color:#758098;text-decoration:line-through}
+
+/* EA_COMPONENT_RICHTEXT_OUTPUT_QA_V1 */
+/* Keep rich-text images and code blocks inside the component on small screens. */
+.cms-page .cms-richtext img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.cms-page .cms-richtext pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre;
+}
+/* TaskItem checkboxes are stripped by the HTML sanitizer; draw inert display markers. */
+.cms-page .cms-richtext ul[data-type="taskList"] {
+  padding-inline-start: 0;
+  list-style: none;
+}
+.cms-page .cms-richtext li[data-type="taskItem"] {
+  position: relative;
+  list-style: none;
+  padding-inline-start: 1.65em;
+}
+.cms-page .cms-richtext li[data-type="taskItem"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: .55em;
+  width: .9em;
+  height: .9em;
+  border: 1px solid currentColor;
+  border-radius: .2em;
+  opacity: .7;
+}
+.cms-page .cms-richtext li[data-type="taskItem"][data-checked="true"]::before {
+  content: "✓";
+  font-size: .8em;
+  line-height: .9em;
+  text-align: center;
+  opacity: 1;
+  background-color: var(--cms-brand, #3658a4);
+  color: white;
+  border-color: var(--cms-brand, #3658a4);
+}
+
+
+/* BEGIN EXA_COMPONENT_QA_CROSSCUTTING_V1
+ * Shared, low-risk accessibility/responsiveness fixes for published components.
+ * Does not affect Page Studio's editor UI or component data.
+ */
+.cms-page .cms-component {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+.cms-page .cms-component :where(img, video, canvas, svg) {
+  max-inline-size: 100%;
+}
+.cms-page .cms-component :where(pre, .cms-pricing__table-wrap, .cms-spec__table-wrap, .cms-matrix__table-wrap) {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+.cms-page .cms-component :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--cms-brand, #245a82);
+  outline-offset: 3px;
+}
+.cms-page .cms-component :where(a, button) { touch-action: manipulation; }
+@media (max-width: 640px) {
+  .cms-page .cms-component :where(h1, h2, h3, h4, p, a) {
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cms-page [data-cms-motion] {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+/* END EXA_COMPONENT_QA_CROSSCUTTING_V1 */
+
+/* EA_COOKIE_CONSENT_V1: accessible controls and stored-choice panel. */
+.cms-cookie[data-cms-cookie-consent] { color: var(--cms-text, #1d2b30); background: var(--cms-surface, #fff); text-align: start; }
+.cms-cookie__banner { width: 100%; display: grid; gap: .9rem; }
+.cms-cookie__actions { gap: .55rem; }
+.cms-cookie__actions .cms-button, .cms-cookie__preferences .cms-button { cursor: pointer; min-height: 2.65rem; }
+.cms-cookie__preferences { width: 100%; border-top: 1px solid var(--cms-border, #d6dbdf); padding-top: 1rem; display: grid; gap: .7rem; }
+.cms-cookie__preferences-title { font-weight: 750; font-size: 1rem; }
+.cms-cookie__option { display: flex; align-items: flex-start; gap: .75rem; border: 1px solid var(--cms-border, #d6dbdf); border-radius: .7rem; padding: .8rem; cursor: pointer; }
+.cms-cookie__option input { flex: 0 0 auto; width: 1.15rem; height: 1.15rem; margin-top: .18rem; accent-color: var(--cms-brand, #245b8a); }
+.cms-cookie__option span { display: grid; gap: .25rem; }
+.cms-cookie__option strong { font-size: .9rem; }
+.cms-cookie__option small { font-size: .8rem; color: var(--cms-muted, #4a5763); line-height: 1.55; }
+.cms-cookie__option:has(input:disabled) { cursor: default; opacity: .8; }
+.cms-cookie__reopen { cursor: pointer; border: 1px solid var(--cms-border, #d6dbdf); border-radius: 999px; padding: .35rem .7rem; font: inherit; font-size: .82rem; color: var(--cms-text, #203047); background: var(--cms-surface, #fff); }
+.cms-cookie[data-cms-consent-state="saved"] { padding: .35rem; background: transparent; border: 0; box-shadow: none; width: fit-content; max-width: 100%; }
+.cms-cookie[data-cms-cookie-consent] [hidden] { display: none !important; }
+.cms-cookie[data-cms-cookie-consent] button:focus-visible, .cms-cookie[data-cms-cookie-consent] a:focus-visible, .cms-cookie__option:focus-within { outline: 3px solid var(--cms-accent, #3266a0); outline-offset: 3px; }
+@media (max-width: 640px) { .cms-cookie__actions { flex-direction: column; align-items: stretch; } .cms-cookie__actions .cms-button { width: 100%; } .cms-cookie--corner { inset-inline: .5rem; bottom: .5rem; max-width: calc(100vw - 1rem); } }
+
+/* EA_LANDING_MEDIA_LAYOUT_V2 — responsive image widths at every preview width. */
+.cms-landing--media-configured {
+    --ea-land-gap: clamp(1.1rem, 3vw, 2.4rem);
+    --ea-land-photo-width: 42%;
+    --ea-land-ratio: 4 / 3;
+    --ea-land-photo-stack-width: 100%;
+    column-gap: var(--ea-land-gap);
+}
+.cms-landing--media-configured.cms-landing--image-small { --ea-land-photo-width: 30%; --ea-land-photo-stack-width: 40%; }
+.cms-landing--media-configured.cms-landing--image-medium { --ea-land-photo-width: 42%; --ea-land-photo-stack-width: 58%; }
+.cms-landing--media-configured.cms-landing--image-large { --ea-land-photo-width: 50%; --ea-land-photo-stack-width: 80%; }
+.cms-landing--media-configured.cms-landing--image-extra-large { --ea-land-photo-width: 58%; --ea-land-photo-stack-width: 100%; }
+.cms-landing--media-configured:not(.cms-landing--overlay):not(.cms-landing--minimal):not(.cms-landing--waitlist):not(.cms-landing--form-first):not(.cms-landing--split-form):not(.cms-landing--image-full) {
+    grid-template-columns: minmax(0, calc(100% - var(--ea-land-photo-width) - var(--ea-land-gap))) minmax(0, var(--ea-land-photo-width));
+}
+.cms-landing--media-configured.cms-landing--image-full:not(.cms-landing--overlay):not(.cms-landing--minimal):not(.cms-landing--waitlist):not(.cms-landing--form-first):not(.cms-landing--split-form) {
+    grid-template-columns: minmax(0, 1fr);
+}
+.cms-landing--media-configured.cms-landing--image-full .cms-landing__copy { max-width: 70rem; }
+.cms-landing--media-configured .cms-landing__copy,
+.cms-landing--media-configured .cms-landing__media { min-width: 0; width: 100%; }
+.cms-landing--media-configured .cms-landing__title {
+    overflow-wrap: normal; word-break: normal; hyphens: manual;
+    font-size: clamp(1.8rem, 3.5vw, 3.15rem);
+    line-height: 1.14;
+}
+.cms-landing--media-configured.cms-landing--title-comfortable .cms-landing__title {
+    font-size: clamp(1.7rem, 3.2vw, 2.7rem); line-height: 1.2;
+}
+.cms-landing--media-configured.cms-landing--title-compact .cms-landing__title {
+    font-size: clamp(1.55rem, 2.8vw, 2.3rem); line-height: 1.22;
+}
+.cms-landing--media-configured.cms-landing--aspect-landscape { --ea-land-ratio: 4 / 3; }
+.cms-landing--media-configured.cms-landing--aspect-wide { --ea-land-ratio: 16 / 9; }
+.cms-landing--media-configured.cms-landing--aspect-square { --ea-land-ratio: 1 / 1; }
+.cms-landing--media-configured.cms-landing--aspect-portrait { --ea-land-ratio: 3 / 4; }
+.cms-landing--media-configured:not(.cms-landing--overlay) .cms-landing__media .cms-figure {
+    width: 100%; aspect-ratio: var(--ea-land-ratio);
+    min-height: 12rem; overflow: hidden; border-radius: var(--cms-radius-large);
+}
+.cms-landing--media-configured:not(.cms-landing--overlay) .cms-landing__media .cms-figure__img {
+    width: 100%; height: 100%; aspect-ratio: var(--ea-land-ratio);
+    object-fit: cover; border-radius: inherit;
+}
+.cms-landing--media-configured.cms-landing--fit-contain .cms-landing__media .cms-figure__img {
+    object-fit: contain; background: var(--cms-surface, #fff);
+}
+.cms-landing--media-configured .cms-landing__media .cms-figure--placeholder {
+    display: grid; place-items: center;
+    width: 100%; aspect-ratio: var(--ea-land-ratio);
+}
+/* The actual media is <figure class="cms-figure"><img class="cms-landing__figure">.
+   Size both elements, so image intrinsic width/height cannot defeat the selected aspect. */
+.cms-landing--media-configured:not(.cms-landing--overlay) .cms-landing__media > .cms-figure {
+    display: block;
+}
+.cms-landing--media-configured:not(.cms-landing--overlay) .cms-landing__media > .cms-figure > .cms-landing__figure {
+    display: block;
+}
+/* Overlay is a background-photo layout. Its stacking is intentionally unchanged. */
+@media (max-width: 760px) {
+    .cms-landing--media-configured:not(.cms-landing--overlay):not(.cms-landing--minimal):not(.cms-landing--waitlist):not(.cms-landing--form-first):not(.cms-landing--split-form) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .cms-landing--media-configured:not(.cms-landing--overlay):not(.cms-landing--minimal) .cms-landing__media {
+        width: var(--ea-land-photo-stack-width);
+        max-width: 100%; justify-self: start;
+    }
+    .cms-landing--media-configured .cms-landing__title { font-size: clamp(1.65rem, 5vw, 2.7rem); }
+}
+@media (max-width: 600px) {
+    .cms-landing--media-configured .cms-landing__title { font-size: clamp(1.55rem, 6vw, 2.1rem); }
+    .cms-landing--media-configured .cms-landing__media .cms-figure { min-height: 10rem; }
+}
+
