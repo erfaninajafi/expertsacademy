@@ -8,7 +8,7 @@ $alt = (string) ($p['avatar']['alt'] ?? '');
 ?>
 <figure class="cms-quote cms-quote--<?= $e($ctx['variant']) ?>">
     <blockquote class="cms-quote__text"><?= nl2br($e($p['quote'])) ?></blockquote>
-    <?php if (!empty($p['attribution']) || $avatar !== null): ?>
+    <?php if (!empty($p['attribution']) || !empty($p['role']) || $avatar !== null): ?>
         <figcaption class="cms-quote__meta">
             <?php if ($avatar !== null): ?><span class="cms-quote__avatar"><?= Partial::figure($avatar, $alt, 'cms-quote__image') ?></span><?php endif; ?>
             <span>

@@ -16,6 +16,8 @@ export function PublishedThemePanel({ api, document, canEdit }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const applyTheme = useEditor((state) => state.applyTheme);
+  const setThemeSource = useEditor((state) => state.setThemeSource);
+  const central = document.theme.source === 'central';
 
   useEffect(() => {
     let mounted = true;
@@ -54,7 +56,7 @@ export function PublishedThemePanel({ api, document, canEdit }: Props) {
     }
   }
 
-  const upToDate = active !== null && parsedTokens !== null &&
+  const upToDate = !central && active !== null && parsedTokens !== null &&
     document.theme.id === active.tokens_id &&
     document.theme.version === active.tokens_version &&
     JSON.stringify(document.theme.tokens) === JSON.stringify(parsedTokens);
@@ -74,9 +76,22 @@ export function PublishedThemePanel({ api, document, canEdit }: Props) {
       id: active.tokens_id,
       version: active.tokens_version,
       tokens: structuredClone(parsedTokens),
+      source: 'snapshot',
     });
     setError(null);
     setNotice('پوسته روی پیش‌نویس اعمال شد. تغییرات را ذخیره و پیش از انتشار، پیش‌نمایش کنید.');
+  };
+
+  const switchSource = (source: 'snapshot' | 'central'): void => {
+    if (!canEdit || (central ? 'central' : 'snapshot') === source) return;
+    const currentDraft = useEditor.getState().draft;
+    if (!currentDraft || currentDraft.locale !== document.locale || currentDraft.theme !== document.theme) return;
+    if (source === 'central' && (loading || !active || !parsedTokens)) return;
+    setThemeSource(source);
+    setNotice(source === 'central'
+      ? 'پوسته اختصاصی محفوظ است. بعد از ذخیره و انتشار صفحه، رندر از پوسته منتشرشده این زبان پیروی می‌کند.'
+      : 'پوسته اختصاصی قبلی بازیابی شد. برای اعمال در سایت عمومی، صفحه را ذخیره و منتشر کنید.');
+    setError(null);
   };
 
   return (
@@ -96,9 +111,18 @@ export function PublishedThemePanel({ api, document, canEdit }: Props) {
           title="فقط روی پیش‌نویس این صفحه اعمال می‌شود؛ انتشار جداگانه است."
           className="rounded-md border border-indigo-200 bg-white px-2.5 py-1 font-medium text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
           style={{ fontSize: 11, lineHeight: '20px' }}>
-          {upToDate ? 'پوسته فعلی اعمال شده' : 'اعمال روی این صفحه'}
+          {upToDate ? 'نسخه اختصاصی به‌روز است' : 'کپی پوسته فعال به نسخه اختصاصی'}
         </button>
       </div>
+      <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="منبع پوسته صفحه">
+        <button type="button" aria-pressed={!central} disabled={!canEdit} onClick={() => switchSource('snapshot')}
+          className={`rounded-md border px-2 py-2 text-xs ${!central ? 'border-indigo-500 bg-indigo-100 font-semibold text-indigo-900' : 'border-slate-200 bg-white text-slate-700'}`}>پوسته اختصاصی</button>
+        <button type="button" aria-pressed={central} disabled={!canEdit || loading || !active || !parsedTokens} onClick={() => switchSource('central')}
+          className={`rounded-md border px-2 py-2 text-xs disabled:opacity-50 ${central ? 'border-indigo-500 bg-indigo-100 font-semibold text-indigo-900' : 'border-slate-200 bg-white text-slate-700'}`}>پیروی از پوسته مرکزی</button>
+      </div>
+      <p className="mt-2 text-[11px] leading-5 text-slate-600">{central
+        ? 'در رندر، پوسته منتشرشده همین زبان استفاده می‌شود. در صورت نبود پوسته معتبر، نسخه اختصاصی محفوظ استفاده می‌شود.'
+        : 'این صفحه تنظیمات اختصاصی خود را دارد؛ انتشار پوسته مرکزی آن را تغییر نمی‌دهد.'}</p>
       {active && !parsedTokens && (
         <p role="alert" className="mt-1 text-red-700" style={{ fontSize: 11 }}>سند پوسته معتبر نیست؛ امکان اعمال وجود ندارد.</p>
       )}

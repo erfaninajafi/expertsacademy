@@ -12,6 +12,7 @@ $figure = static function (array $item) use ($ctx): string {
         return '';
     }
     $image = $ctx['media']($item['image']['id']);
+    if ($image === null) { return ''; }
     return Partial::figure($image, (string) ($item['image']['alt'] ?? ($item['title'] ?? '')), 'cms-cases__figure');
 };
 ?>
@@ -30,9 +31,9 @@ $figure = static function (array $item) use ($ctx): string {
     <?php endif; ?>
 
     <?php if ($variant === 'featured' && !empty($items[0])): ?>
-        <?php $lead = $items[0]; ?>
-        <article class="cms-cases__lead">
-            <div class="cms-cases__lead-media"><?= $figure($lead) ?></div>
+        <?php $lead = $items[0]; $leadFigure = $figure($lead); ?>
+        <article class="cms-cases__lead<?= $leadFigure === '' ? ' cms-cases__lead--text-only' : '' ?>">
+            <?php if ($leadFigure !== ''): ?><div class="cms-cases__lead-media"><?= $leadFigure ?></div><?php endif; ?>
             <div class="cms-cases__lead-copy">
                 <p class="cms-eyebrow"><?= $e($lead['client'] ?? '') ?><?= !empty($lead['meta']) ? ' · ' . $e($lead['meta']) : '' ?></p>
                 <h3 class="cms-cases__name"><?php if (!empty($lead['href'])): ?><a href="<?= $e($lead['href']) ?>"><?= $e($lead['title'] ?? '') ?></a><?php else: ?><?= $e($lead['title'] ?? '') ?><?php endif; ?></h3>
@@ -44,10 +45,11 @@ $figure = static function (array $item) use ($ctx): string {
             <?php foreach (array_slice($items, 1) as $item): ?>
                 <li class="cms-cases__stack-item">
                     <div>
-                        <p class="cms-eyebrow"><?= $e($item['client'] ?? '') ?></p>
+                        <p class="cms-eyebrow"><?= $e($item['client'] ?? '') ?><?= !empty($item['meta']) ? ' · ' . $e($item['meta']) : '' ?></p>
                         <h3 class="cms-cases__name"><?php if (!empty($item['href'])): ?><a href="<?= $e($item['href']) ?>"><?= $e($item['title'] ?? '') ?></a><?php else: ?><?= $e($item['title'] ?? '') ?><?php endif; ?></h3>
+                        <?php if (!empty($item['summary'])): ?><p class="cms-cases__copy"><?= nl2br($e($item['summary'])) ?></p><?php endif; ?>
                     </div>
-                    <span class="cms-cases__result"><?= $e($item['result'] ?? '') ?></span>
+                    <?php if (!empty($item['result'])): ?><span class="cms-cases__result"><?= $e($item['result']) ?></span><?php endif; ?>
                 </li>
             <?php endforeach; ?>
         </ul>
@@ -55,8 +57,9 @@ $figure = static function (array $item) use ($ctx): string {
         <ul class="cms-cases__list">
             <?php foreach ($items as $item): ?>
                 <li class="cms-cases__item">
-                    <?php if ($variant === 'grid'): ?>
-                        <div class="cms-cases__media"><?= $figure($item) ?></div>
+                    <?php $itemFigure = $variant === 'grid' ? $figure($item) : ''; ?>
+                    <?php if ($itemFigure !== ''): ?>
+                        <div class="cms-cases__media"><?= $itemFigure ?></div>
                     <?php endif; ?>
                     <div class="cms-cases__body">
                         <p class="cms-eyebrow"><?= $e($item['client'] ?? '') ?><?= !empty($item['meta']) ? ' · ' . $e($item['meta']) : '' ?></p>

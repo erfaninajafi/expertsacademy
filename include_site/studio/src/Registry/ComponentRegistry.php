@@ -42,6 +42,23 @@ final class ComponentRegistry
                 'variants' => ['editorial' => 'Editorial', 'split' => 'Split', 'centered' => 'Centered'],
                 'container' => true,
                 'props' => [
+                    'buttonHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-brightness']],
+                    'imageHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-zoom', 'hover-brightness']],
+                    'panelBorder' => ['type' => 'enum', 'values' => ['default', 'panel-border-none', 'panel-border-line', 'panel-border-accent']],
+                    'panelRadius' => ['type' => 'enum', 'values' => ['default', 'panel-radius-none', 'panel-radius-small', 'panel-radius-medium', 'panel-radius-large']],
+                    'panelShadow' => ['type' => 'enum', 'values' => ['default', 'panel-shadow-none', 'panel-shadow-soft', 'panel-shadow-strong']],
+                    'panelPadding' => ['type' => 'enum', 'values' => ['default', 'panel-pad-none', 'panel-pad-small', 'panel-pad-medium', 'panel-pad-large']],
+                    'panelMargin' => ['type' => 'enum', 'values' => ['default', 'panel-margin-none', 'panel-margin-small', 'panel-margin-medium', 'panel-margin-large']],
+                    
+                    'surfacePreset' => ['type' => 'enum', 'values' => ['default', 'surface-light', 'surface-soft', 'surface-gradient', 'surface-dark']],
+                    'surfaceText' => ['type' => 'enum', 'values' => ['default', 'surface-strong']],
+                    
+                    'buttonSize' => ['type' => 'enum', 'values' => ['default', 'btn-small', 'btn-medium', 'btn-large']],
+                    'buttonShape' => ['type' => 'enum', 'values' => ['default', 'btn-square', 'btn-rounded', 'btn-pill']],
+                    'buttonWidth' => ['type' => 'enum', 'values' => ['default', 'btn-full']],
+                    'buttonAlign' => ['type' => 'enum', 'values' => ['default', 'btn-start', 'btn-center', 'btn-end']],
+                    'buttonPrimaryStyle' => ['type' => 'enum', 'values' => ['default', 'btn-solid', 'btn-outline']],
+                    'buttonSecondaryStyle' => ['type' => 'enum', 'values' => ['default', 'btn-solid', 'btn-outline']],'typeHeadingSize' => ['type' => 'enum', 'values' => ['default', 'type-small', 'type-medium', 'type-large']], 'typeHeadingWeight' => ['type' => 'enum', 'values' => ['default', 'type-normal', 'type-semibold', 'type-bold']], 'typeBodySize' => ['type' => 'enum', 'values' => ['default', 'type-small', 'type-medium', 'type-large']], 'typeLineHeight' => ['type' => 'enum', 'values' => ['default', 'type-tight', 'type-comfortable', 'type-relaxed']], 'typeReadingWidth' => ['type' => 'enum', 'values' => ['default', 'type-narrow', 'type-standard', 'type-wide']], 
                     'eyebrow' => $text(80),
                     'heading' => $text(200, true),
                     'lead' => ['type' => 'text', 'max' => 600],
@@ -53,7 +70,7 @@ final class ComponentRegistry
                     'imageAspect' => ['type' => 'enum', 'values' => ['default', 'landscape', 'wide', 'square', 'portrait']],
                     'imageFit' => ['type' => 'enum', 'values' => ['cover', 'contain']],
                 ],
-                'defaults' => [
+                'defaults' => ['buttonHover' => 'default', 'imageHover' => 'default', 'panelBorder' => 'default', 'panelRadius' => 'default', 'panelShadow' => 'default', 'panelPadding' => 'default', 'panelMargin' => 'default', 'surfacePreset' => 'default', 'surfaceText' => 'default', 'buttonSize' => 'default', 'buttonShape' => 'default', 'buttonWidth' => 'default', 'buttonAlign' => 'default', 'buttonPrimaryStyle' => 'default', 'buttonSecondaryStyle' => 'default', 'typeHeadingSize' => 'default', 'typeHeadingWeight' => 'default', 'typeBodySize' => 'default', 'typeLineHeight' => 'default', 'typeReadingWidth' => 'default', 
                     'eyebrow' => 'Experts Academy',
                     'heading' => 'A heading that states the promise',
                     'lead' => 'One or two sentences of supporting context.',
@@ -67,14 +84,24 @@ final class ComponentRegistry
                 'label' => 'Rich text', 'category' => 'content', 'description' => 'Long-form editorial copy with sanitized markup.',
                 'variants' => ['prose' => 'Prose', 'two-column' => 'Two column'],
                 'container' => true,
-                'props' => ['heading' => $text(200), 'body' => $rich(12000, true)],
-                'defaults' => ['heading' => '', 'body' => '<p>Write the section content here.</p>'],
+                'props' => [
+                    'panelBorder' => ['type' => 'enum', 'values' => ['default', 'panel-border-none', 'panel-border-line', 'panel-border-accent']],
+                    'panelRadius' => ['type' => 'enum', 'values' => ['default', 'panel-radius-none', 'panel-radius-small', 'panel-radius-medium', 'panel-radius-large']],
+                    'panelShadow' => ['type' => 'enum', 'values' => ['default', 'panel-shadow-none', 'panel-shadow-soft', 'panel-shadow-strong']],
+                    'panelPadding' => ['type' => 'enum', 'values' => ['default', 'panel-pad-none', 'panel-pad-small', 'panel-pad-medium', 'panel-pad-large']],
+                    'panelMargin' => ['type' => 'enum', 'values' => ['default', 'panel-margin-none', 'panel-margin-small', 'panel-margin-medium', 'panel-margin-large']],
+                    'typeHeadingSize' => ['type' => 'enum', 'values' => ['default', 'type-small', 'type-medium', 'type-large']], 'typeHeadingWeight' => ['type' => 'enum', 'values' => ['default', 'type-normal', 'type-semibold', 'type-bold']], 'typeBodySize' => ['type' => 'enum', 'values' => ['default', 'type-small', 'type-medium', 'type-large']], 'typeLineHeight' => ['type' => 'enum', 'values' => ['default', 'type-tight', 'type-comfortable', 'type-relaxed']], 'typeReadingWidth' => ['type' => 'enum', 'values' => ['default', 'type-narrow', 'type-standard', 'type-wide']], 'heading' => $text(200), 'body' => $rich(12000, true)],
+                'defaults' => ['panelBorder' => 'default', 'panelRadius' => 'default', 'panelShadow' => 'default', 'panelPadding' => 'default', 'panelMargin' => 'default', 'typeHeadingSize' => 'default', 'typeHeadingWeight' => 'default', 'typeBodySize' => 'default', 'typeLineHeight' => 'default', 'typeReadingWidth' => 'default', 'heading' => '', 'body' => '<p>Write the section content here.</p>'],
             ],
             'feature-grid' => [
                 'label' => 'Feature grid', 'category' => 'content', 'description' => 'A set of short value propositions.',
                 'variants' => ['cards' => 'Cards', 'compact' => 'Compact'],
                 'container' => true,
                 'props' => [
+                    'cardHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-outline']],
+                    'cardColumns' => ['type' => 'enum', 'values' => ['auto', '1', '2', '3', '4']],
+                    'cardGap' => ['type' => 'enum', 'values' => ['default', 'tight', 'regular', 'airy']],
+                    'cardDensity' => ['type' => 'enum', 'values' => ['default', 'dense', 'spacious']],
                     'heading' => $text(200),
                     'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 2, 'max' => 8, 'item' => [
@@ -82,7 +109,7 @@ final class ComponentRegistry
                         'body' => ['type' => 'text', 'max' => 300],
                     ]],
                 ],
-                'defaults' => ['heading' => 'What makes this different', 'items' => [
+                'defaults' => ['cardHover' => 'default', 'cardColumns' => 'auto', 'cardGap' => 'default', 'cardDensity' => 'default', 'heading' => 'What makes this different', 'items' => [
                     ['title' => 'Mentor-led', 'body' => 'Learn with practitioners.'],
                     ['title' => 'Applied', 'body' => 'Ship real work, not exercises.'],
                 ]],
@@ -104,12 +131,31 @@ final class ComponentRegistry
                 'variants' => ['image-start' => 'Image first', 'image-end' => 'Text first'],
                 'container' => true,
                 'props' => [
+                    'buttonHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-brightness']],
+                    'imageHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-zoom', 'hover-brightness']],
+                    'panelBorder' => ['type' => 'enum', 'values' => ['default', 'panel-border-none', 'panel-border-line', 'panel-border-accent']],
+                    'panelRadius' => ['type' => 'enum', 'values' => ['default', 'panel-radius-none', 'panel-radius-small', 'panel-radius-medium', 'panel-radius-large']],
+                    'panelShadow' => ['type' => 'enum', 'values' => ['default', 'panel-shadow-none', 'panel-shadow-soft', 'panel-shadow-strong']],
+                    'panelPadding' => ['type' => 'enum', 'values' => ['default', 'panel-pad-none', 'panel-pad-small', 'panel-pad-medium', 'panel-pad-large']],
+                    'panelMargin' => ['type' => 'enum', 'values' => ['default', 'panel-margin-none', 'panel-margin-small', 'panel-margin-medium', 'panel-margin-large']],
+                    
+                    'surfacePreset' => ['type' => 'enum', 'values' => ['default', 'surface-light', 'surface-soft', 'surface-gradient', 'surface-dark']],
+                    'surfaceText' => ['type' => 'enum', 'values' => ['default', 'surface-strong']],
+                    
+                    'buttonSize' => ['type' => 'enum', 'values' => ['default', 'btn-small', 'btn-medium', 'btn-large']],
+                    'buttonShape' => ['type' => 'enum', 'values' => ['default', 'btn-square', 'btn-rounded', 'btn-pill']],
+                    'buttonWidth' => ['type' => 'enum', 'values' => ['default', 'btn-full']],
+                    'buttonAlign' => ['type' => 'enum', 'values' => ['default', 'btn-start', 'btn-center', 'btn-end']],
+                    'buttonPrimaryStyle' => ['type' => 'enum', 'values' => ['default', 'btn-solid', 'btn-outline']],'typeHeadingSize' => ['type' => 'enum', 'values' => ['default', 'type-small', 'type-medium', 'type-large']], 'typeHeadingWeight' => ['type' => 'enum', 'values' => ['default', 'type-normal', 'type-semibold', 'type-bold']], 'typeBodySize' => ['type' => 'enum', 'values' => ['default', 'type-small', 'type-medium', 'type-large']], 'typeLineHeight' => ['type' => 'enum', 'values' => ['default', 'type-tight', 'type-comfortable', 'type-relaxed']], 'typeReadingWidth' => ['type' => 'enum', 'values' => ['default', 'type-narrow', 'type-standard', 'type-wide']], 
+                    'mediaTextImageSize' => ['type' => 'enum', 'values' => ['balanced', 'compact', 'large', 'full']],
+                    'mediaTextImageAspect' => ['type' => 'enum', 'values' => ['landscape', 'wide', 'square', 'portrait']],
+                    'mediaTextImageFit' => ['type' => 'enum', 'values' => ['cover', 'contain']],
                     'heading' => $text(200, true),
                     'body' => $rich(8000),
                     'image' => $media(true),
                     'cta' => $link(),
                 ],
-                'defaults' => ['heading' => 'A story worth telling', 'body' => '<p>Describe the programme, cohort or outcome.</p>'],
+                'defaults' => ['buttonHover' => 'default', 'imageHover' => 'default', 'panelBorder' => 'default', 'panelRadius' => 'default', 'panelShadow' => 'default', 'panelPadding' => 'default', 'panelMargin' => 'default', 'surfacePreset' => 'default', 'surfaceText' => 'default', 'buttonSize' => 'default', 'buttonShape' => 'default', 'buttonWidth' => 'default', 'buttonAlign' => 'default', 'buttonPrimaryStyle' => 'default', 'typeHeadingSize' => 'default', 'typeHeadingWeight' => 'default', 'typeBodySize' => 'default', 'typeLineHeight' => 'default', 'typeReadingWidth' => 'default', 'mediaTextImageSize' => 'balanced', 'mediaTextImageAspect' => 'landscape', 'mediaTextImageFit' => 'cover', 'heading' => 'A story worth telling', 'body' => '<p>Describe the programme, cohort or outcome.</p>'],
             ],
             'quote' => [
                 'label' => 'Quote', 'category' => 'social-proof', 'description' => 'A statement or participant testimonial.',
@@ -143,23 +189,42 @@ final class ComponentRegistry
                 'variants' => ['band' => 'Band', 'card' => 'Card'],
                 'container' => true,
                 'props' => [
+                    'buttonHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-brightness']],
+                    'panelBorder' => ['type' => 'enum', 'values' => ['default', 'panel-border-none', 'panel-border-line', 'panel-border-accent']],
+                    'panelRadius' => ['type' => 'enum', 'values' => ['default', 'panel-radius-none', 'panel-radius-small', 'panel-radius-medium', 'panel-radius-large']],
+                    'panelShadow' => ['type' => 'enum', 'values' => ['default', 'panel-shadow-none', 'panel-shadow-soft', 'panel-shadow-strong']],
+                    'panelPadding' => ['type' => 'enum', 'values' => ['default', 'panel-pad-none', 'panel-pad-small', 'panel-pad-medium', 'panel-pad-large']],
+                    'panelMargin' => ['type' => 'enum', 'values' => ['default', 'panel-margin-none', 'panel-margin-small', 'panel-margin-medium', 'panel-margin-large']],
+                    
+                    'surfacePreset' => ['type' => 'enum', 'values' => ['default', 'surface-light', 'surface-soft', 'surface-gradient', 'surface-dark']],
+                    'surfaceText' => ['type' => 'enum', 'values' => ['default', 'surface-strong']],
+                    
+                    'buttonSize' => ['type' => 'enum', 'values' => ['default', 'btn-small', 'btn-medium', 'btn-large']],
+                    'buttonShape' => ['type' => 'enum', 'values' => ['default', 'btn-square', 'btn-rounded', 'btn-pill']],
+                    'buttonWidth' => ['type' => 'enum', 'values' => ['default', 'btn-full']],
+                    'buttonAlign' => ['type' => 'enum', 'values' => ['default', 'btn-start', 'btn-center', 'btn-end']],
+                    'buttonPrimaryStyle' => ['type' => 'enum', 'values' => ['default', 'btn-solid', 'btn-outline']],
                     'heading' => $text(200, true),
                     'body' => ['type' => 'text', 'max' => 500],
                     'primaryCta' => $link(true),
                 ],
-                'defaults' => ['heading' => 'Ready to begin?', 'primaryCta' => ['label' => 'Apply now', 'href' => '/']],
+                'defaults' => ['buttonHover' => 'default', 'panelBorder' => 'default', 'panelRadius' => 'default', 'panelShadow' => 'default', 'panelPadding' => 'default', 'panelMargin' => 'default', 'surfacePreset' => 'default', 'surfaceText' => 'default', 'buttonSize' => 'default', 'buttonShape' => 'default', 'buttonWidth' => 'default', 'buttonAlign' => 'default', 'buttonPrimaryStyle' => 'default', 'heading' => 'Ready to begin?', 'primaryCta' => ['label' => 'Apply now', 'href' => '/']],
             ],
             'gallery' => [
                 'label' => 'Gallery', 'category' => 'media', 'description' => 'A captioned image set.',
                 'variants' => ['grid' => 'Grid', 'strip' => 'Strip'],
                 'container' => true,
                 'props' => [
+                    'imageHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-zoom', 'hover-brightness']],
+                    'galleryColumns' => ['type' => 'enum', 'values' => ['auto', '2', '3', '4']],
+                    'galleryImageAspect' => ['type' => 'enum', 'values' => ['landscape', 'wide', 'square', 'portrait']],
+                    'galleryImageFit' => ['type' => 'enum', 'values' => ['cover', 'contain']],
                     'heading' => $text(200),
                     'items' => ['type' => 'list', 'min' => 2, 'max' => 12, 'item' => [
                         'image' => $media(true), 'caption' => $text(160),
                     ]],
                 ],
-                'defaults' => ['items' => []],
+                'defaults' => ['imageHover' => 'default', 'galleryColumns' => 'auto', 'galleryImageAspect' => 'landscape', 'galleryImageFit' => 'cover', 'items' => []],
             ],
             'logos' => [
                 'label' => 'Logo row', 'category' => 'social-proof', 'description' => 'Partner or employer marks.',
@@ -178,6 +243,10 @@ final class ComponentRegistry
                 'variants' => ['grid' => 'Grid', 'list' => 'List'],
                 'container' => true,
                 'props' => [
+                    'cardHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-outline']],
+                    'cardColumns' => ['type' => 'enum', 'values' => ['auto', '1', '2', '3', '4']],
+                    'cardGap' => ['type' => 'enum', 'values' => ['default', 'tight', 'regular', 'airy']],
+                    'cardDensity' => ['type' => 'enum', 'values' => ['default', 'dense', 'spacious']],
                     'heading' => $text(200),
                     'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 12, 'item' => [
@@ -188,7 +257,7 @@ final class ComponentRegistry
                         'image' => $media(),
                     ]],
                 ],
-                'defaults' => ['heading' => 'Programmes', 'items' => []],
+                'defaults' => ['cardHover' => 'default', 'cardColumns' => 'auto', 'cardGap' => 'default', 'cardDensity' => 'default', 'heading' => 'Programmes', 'items' => []],
             ],
             'hero-cinematic' => [
                 'label' => 'Cinematic hero', 'category' => 'hero',
@@ -196,6 +265,16 @@ final class ComponentRegistry
                 'variants' => ['overlay' => 'Overlay', 'split' => 'Split', 'minimal' => 'Minimal'],
                 'container' => true,
                 'props' => [
+                    'buttonHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-brightness']],
+                    'overlayStrength' => ['type' => 'enum', 'values' => ['default', 'overlay-60', 'overlay-75', 'overlay-90']],
+                    'backgroundImage' => $media(),
+                    
+                    'buttonSize' => ['type' => 'enum', 'values' => ['default', 'btn-small', 'btn-medium', 'btn-large']],
+                    'buttonShape' => ['type' => 'enum', 'values' => ['default', 'btn-square', 'btn-rounded', 'btn-pill']],
+                    'buttonWidth' => ['type' => 'enum', 'values' => ['default', 'btn-full']],
+                    'buttonAlign' => ['type' => 'enum', 'values' => ['default', 'btn-start', 'btn-center', 'btn-end']],
+                    'buttonPrimaryStyle' => ['type' => 'enum', 'values' => ['default', 'btn-solid', 'btn-outline']],
+                    'buttonSecondaryStyle' => ['type' => 'enum', 'values' => ['default', 'btn-solid', 'btn-outline']],
                     'eyebrow' => $text(80),
                     'heading' => $text(200, true),
                     'lead' => ['type' => 'text', 'max' => 600],
@@ -207,7 +286,7 @@ final class ComponentRegistry
                         'value' => $text(20, true), 'label' => $text(60, true),
                     ]],
                 ],
-                'defaults' => [
+                'defaults' => ['buttonHover' => 'default', 'overlayStrength' => 'default', 'buttonSize' => 'default', 'buttonShape' => 'default', 'buttonWidth' => 'default', 'buttonAlign' => 'default', 'buttonPrimaryStyle' => 'default', 'buttonSecondaryStyle' => 'default', 
                     'eyebrow' => 'Experts Academy',
                     'badge' => 'Cohort 08 · Applications open',
                     'heading' => 'Build capability that compounds',
@@ -251,6 +330,10 @@ final class ComponentRegistry
                 'variants' => ['tiers' => 'Tiers', 'comparison' => 'Comparison', 'spotlight' => 'Spotlight'],
                 'container' => true,
                 'props' => [
+                    'cardHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-outline']],
+                    'cardColumns' => ['type' => 'enum', 'values' => ['auto', '1', '2', '3', '4']],
+                    'cardGap' => ['type' => 'enum', 'values' => ['default', 'tight', 'regular', 'airy']],
+                    'cardDensity' => ['type' => 'enum', 'values' => ['default', 'dense', 'spacious']],
                     'heading' => $text(200, true),
                     'intro' => ['type' => 'richtext', 'max' => 1600],
                     'note' => $text(200),
@@ -264,7 +347,7 @@ final class ComponentRegistry
                         'featured' => ['type' => 'enum', 'values' => ['yes', 'no']],
                     ]],
                 ],
-                'defaults' => [
+                'defaults' => ['cardHover' => 'default', 'cardColumns' => 'auto', 'cardGap' => 'default', 'cardDensity' => 'default', 
                     'heading' => 'Choose the room that fits',
                     'intro' => 'Every plan includes mentor reviews and the project library.',
                     'note' => 'Prices in USD. Cohort start dates apply.',
@@ -407,6 +490,10 @@ final class ComponentRegistry
                 'variants' => ['grid' => 'Grid', 'list' => 'List', 'spotlight' => 'Spotlight', 'editorial' => 'Editorial'],
                 'container' => true,
                 'props' => [
+                    'cardHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-outline']],
+                    'cardColumns' => ['type' => 'enum', 'values' => ['auto', '1', '2', '3', '4']],
+                    'cardGap' => ['type' => 'enum', 'values' => ['default', 'tight', 'regular', 'airy']],
+                    'cardDensity' => ['type' => 'enum', 'values' => ['default', 'dense', 'spacious']],
                     'heading' => $text(200),
                     'intro' => ['type' => 'richtext', 'max' => 1600],
                     'members' => ['type' => 'list', 'min' => 1, 'max' => 8, 'item' => [
@@ -417,7 +504,7 @@ final class ComponentRegistry
                         'href' => ['type' => 'url'],
                     ]],
                 ],
-                'defaults' => [
+                'defaults' => ['cardHover' => 'default', 'cardColumns' => 'auto', 'cardGap' => 'default', 'cardDensity' => 'default', 
                     'heading' => 'Practitioners, not lecturers',
                     'intro' => 'Every mentor still does the work they teach.',
                     'members' => [
@@ -433,6 +520,10 @@ final class ComponentRegistry
                 'variants' => ['cards' => 'Cards', 'numbered' => 'Numbered', 'list' => 'List'],
                 'container' => true,
                 'props' => [
+                    'cardHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-outline']],
+                    'cardColumns' => ['type' => 'enum', 'values' => ['auto', '1', '2', '3', '4']],
+                    'cardGap' => ['type' => 'enum', 'values' => ['default', 'tight', 'regular', 'airy']],
+                    'cardDensity' => ['type' => 'enum', 'values' => ['default', 'dense', 'spacious']],
                     'heading' => $text(200),
                     'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 8, 'item' => [
@@ -442,7 +533,7 @@ final class ComponentRegistry
                         'href' => ['type' => 'url'],
                     ]],
                 ],
-                'defaults' => [
+                'defaults' => ['cardHover' => 'default', 'cardColumns' => 'auto', 'cardGap' => 'default', 'cardDensity' => 'default', 
                     'heading' => 'Where we can help',
                     'items' => [
                         ['title' => 'Leadership programmes', 'body' => 'Cohorts for managers moving from delivery to direction.', 'meta' => '12 weeks'],
@@ -966,6 +1057,10 @@ final class ComponentRegistry
                 'variants' => ['cards' => 'Cards', 'list' => 'List', 'rows' => 'Rows'],
                 'container' => true,
                 'props' => [
+                    'cardHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-outline']],
+                    'cardColumns' => ['type' => 'enum', 'values' => ['auto', '1', '2', '3', '4']],
+                    'cardGap' => ['type' => 'enum', 'values' => ['default', 'tight', 'regular', 'airy']],
+                    'cardDensity' => ['type' => 'enum', 'values' => ['default', 'dense', 'spacious']],
                     'heading' => $text(200),
                     'intro' => ['type' => 'richtext', 'max' => 1600],
                     'items' => ['type' => 'list', 'min' => 1, 'max' => 8, 'item' => [
@@ -976,7 +1071,7 @@ final class ComponentRegistry
                         'image' => $media(),
                     ]],
                 ],
-                'defaults' => [
+                'defaults' => ['cardHover' => 'default', 'cardColumns' => 'auto', 'cardGap' => 'default', 'cardDensity' => 'default', 
                     'heading' => 'Tools worth keeping',
                     'items' => [
                         ['title' => 'Cohort week planner', 'kind' => 'Template', 'summary' => 'A one-page plan for a twelve-week cohort.', 'href' => '/resources/week-planner'],
@@ -1048,6 +1143,21 @@ final class ComponentRegistry
                 'variants' => ['spotlight' => 'Spotlight', 'split' => 'Split', 'banner' => 'Banner'],
                 'container' => true,
                 'props' => [
+                    'buttonHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-brightness']],
+                    'panelBorder' => ['type' => 'enum', 'values' => ['default', 'panel-border-none', 'panel-border-line', 'panel-border-accent']],
+                    'panelRadius' => ['type' => 'enum', 'values' => ['default', 'panel-radius-none', 'panel-radius-small', 'panel-radius-medium', 'panel-radius-large']],
+                    'panelShadow' => ['type' => 'enum', 'values' => ['default', 'panel-shadow-none', 'panel-shadow-soft', 'panel-shadow-strong']],
+                    'panelPadding' => ['type' => 'enum', 'values' => ['default', 'panel-pad-none', 'panel-pad-small', 'panel-pad-medium', 'panel-pad-large']],
+                    'panelMargin' => ['type' => 'enum', 'values' => ['default', 'panel-margin-none', 'panel-margin-small', 'panel-margin-medium', 'panel-margin-large']],
+                    
+                    'surfacePreset' => ['type' => 'enum', 'values' => ['default', 'surface-light', 'surface-soft', 'surface-gradient', 'surface-dark']],
+                    'surfaceText' => ['type' => 'enum', 'values' => ['default', 'surface-strong']],
+                    
+                    'buttonSize' => ['type' => 'enum', 'values' => ['default', 'btn-small', 'btn-medium', 'btn-large']],
+                    'buttonShape' => ['type' => 'enum', 'values' => ['default', 'btn-square', 'btn-rounded', 'btn-pill']],
+                    'buttonWidth' => ['type' => 'enum', 'values' => ['default', 'btn-full']],
+                    'buttonAlign' => ['type' => 'enum', 'values' => ['default', 'btn-start', 'btn-center', 'btn-end']],
+                    'buttonPrimaryStyle' => ['type' => 'enum', 'values' => ['default', 'btn-solid', 'btn-outline']],
                     'eyebrow' => $text(60),
                     'heading' => $text(200, true),
                     'lead' => ['type' => 'text', 'max' => 400],
@@ -1055,7 +1165,7 @@ final class ComponentRegistry
                     'image' => $media(),
                     'cta' => $link(true),
                 ],
-                'defaults' => [
+                'defaults' => ['buttonHover' => 'default', 'panelBorder' => 'default', 'panelRadius' => 'default', 'panelShadow' => 'default', 'panelPadding' => 'default', 'panelMargin' => 'default', 'surfacePreset' => 'default', 'surfaceText' => 'default', 'buttonSize' => 'default', 'buttonShape' => 'default', 'buttonWidth' => 'default', 'buttonAlign' => 'default', 'buttonPrimaryStyle' => 'default', 
                     'eyebrow' => 'Cohort 08 · January',
                     'heading' => 'Eighteen places. One honest critique culture.',
                     'lead' => 'Applications close at the end of the month.',
@@ -1069,6 +1179,13 @@ final class ComponentRegistry
                 'variants' => ['product' => 'Product', 'event' => 'Event', 'waitlist' => 'Waitlist', 'split-form' => 'Split form', 'minimal' => 'Minimal', 'overlay' => 'Overlay', 'form-first' => 'Form first', 'proof' => 'Proof'],
                 'container' => true,
                 'props' => [
+                    'buttonHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-brightness']],
+                    'buttonSize' => ['type' => 'enum', 'values' => ['default', 'btn-small', 'btn-medium', 'btn-large']],
+                    'buttonShape' => ['type' => 'enum', 'values' => ['default', 'btn-square', 'btn-rounded', 'btn-pill']],
+                    'buttonWidth' => ['type' => 'enum', 'values' => ['default', 'btn-full']],
+                    'buttonAlign' => ['type' => 'enum', 'values' => ['default', 'btn-start', 'btn-center', 'btn-end']],
+                    'buttonPrimaryStyle' => ['type' => 'enum', 'values' => ['default', 'btn-solid', 'btn-outline']],
+                    'buttonSecondaryStyle' => ['type' => 'enum', 'values' => ['default', 'btn-solid', 'btn-outline']],
                     'eyebrow' => $text(80),
                     'heading' => $text(200, true),
                     'lead' => ['type' => 'text', 'max' => 500],
@@ -1082,7 +1199,7 @@ final class ComponentRegistry
                     'landingTitleSize' => ['type' => 'enum', 'values' => ['default', 'comfortable', 'compact']],
                     'bullets' => ['type' => 'list', 'min' => 0, 'max' => 4, 'item' => ['text' => $text(120, true)]],
                 ],
-                'defaults' => [
+                'defaults' => ['buttonHover' => 'default', 'buttonSize' => 'default', 'buttonShape' => 'default', 'buttonWidth' => 'default', 'buttonAlign' => 'default', 'buttonPrimaryStyle' => 'default', 'buttonSecondaryStyle' => 'default', 
                     'eyebrow' => 'Cohort 08',
                     'heading' => 'A programme built around your actual work',
                     'lead' => 'Twelve weeks, one capstone, weekly critique from practitioners.',
@@ -1287,13 +1404,22 @@ final class ComponentRegistry
                 'variants' => ['eyebrow' => 'Eyebrow', 'centered' => 'Centered', 'split' => 'Split', 'rule' => 'Rule', 'numbered' => 'Numbered', 'label' => 'Label', 'actions' => 'Actions'],
                 'container' => true,
                 'props' => [
+                    'panelBorder' => ['type' => 'enum', 'values' => ['default', 'panel-border-none', 'panel-border-line', 'panel-border-accent']],
+                    'panelRadius' => ['type' => 'enum', 'values' => ['default', 'panel-radius-none', 'panel-radius-small', 'panel-radius-medium', 'panel-radius-large']],
+                    'panelShadow' => ['type' => 'enum', 'values' => ['default', 'panel-shadow-none', 'panel-shadow-soft', 'panel-shadow-strong']],
+                    'panelPadding' => ['type' => 'enum', 'values' => ['default', 'panel-pad-none', 'panel-pad-small', 'panel-pad-medium', 'panel-pad-large']],
+                    'panelMargin' => ['type' => 'enum', 'values' => ['default', 'panel-margin-none', 'panel-margin-small', 'panel-margin-medium', 'panel-margin-large']],
+                    
+                    'surfacePreset' => ['type' => 'enum', 'values' => ['default', 'surface-light', 'surface-soft', 'surface-gradient', 'surface-dark']],
+                    'surfaceText' => ['type' => 'enum', 'values' => ['default', 'surface-strong']],
+                    'typeHeadingSize' => ['type' => 'enum', 'values' => ['default', 'type-small', 'type-medium', 'type-large']], 'typeHeadingWeight' => ['type' => 'enum', 'values' => ['default', 'type-normal', 'type-semibold', 'type-bold']], 'typeBodySize' => ['type' => 'enum', 'values' => ['default', 'type-small', 'type-medium', 'type-large']], 'typeLineHeight' => ['type' => 'enum', 'values' => ['default', 'type-tight', 'type-comfortable', 'type-relaxed']], 'typeReadingWidth' => ['type' => 'enum', 'values' => ['default', 'type-narrow', 'type-standard', 'type-wide']], 
                     'eyebrow' => $text(80),
                     'heading' => $text(200, true),
                     'lead' => ['type' => 'text', 'max' => 400],
                     'cta' => $link(),
                     'meta' => $text(60),
                 ],
-                'defaults' => [
+                'defaults' => ['panelBorder' => 'default', 'panelRadius' => 'default', 'panelShadow' => 'default', 'panelPadding' => 'default', 'panelMargin' => 'default', 'surfacePreset' => 'default', 'surfaceText' => 'default', 'typeHeadingSize' => 'default', 'typeHeadingWeight' => 'default', 'typeBodySize' => 'default', 'typeLineHeight' => 'default', 'typeReadingWidth' => 'default', 
                     'eyebrow' => 'The method',
                     'heading' => 'Structure that makes progress visible',
                     'lead' => 'Every week produces an artefact, a critique and a decision.',
@@ -1339,6 +1465,106 @@ final class ComponentRegistry
                     'settingsLabel' => 'Settings',
                     'policyHref' => '/privacy',
                 ],
+            ],
+            // EA_COMPONENT_LIBRARY_EXPANSION_V1
+            'callout' => [
+                'label' => 'Callout', 'category' => 'content', 'description' => 'Inline educational note, practical tip or caution.',
+                'variants' => ['note' => 'Note', 'tip' => 'Tip', 'caution' => 'Caution'],
+                'container' => true,
+                'props' => ['heading' => $text(160), 'body' => ['type' => 'text', 'max' => 1800, 'required' => true]],
+                'defaults' => ['heading' => 'A practical reminder', 'body' => 'Add the key point readers should remember here.'],
+            ],
+            'data-chart' => [
+                'label' => 'Data chart', 'category' => 'stats', 'description' => 'Accessible horizontal or vertical bars for nonnegative numeric values.',
+                'variants' => ['horizontal' => 'Horizontal bars', 'vertical' => 'Vertical bars'],
+                'container' => true,
+                'props' => [
+                    'heading' => $text(200, true), 'unit' => $text(40),
+                    'items' => ['type' => 'list', 'min' => 1, 'max' => 8, 'item' => ['label' => $text(100, true), 'value' => $text(24, true)]],
+                    'note' => ['type' => 'text', 'max' => 500],
+                ],
+                'defaults' => ['heading' => 'Example data', 'unit' => 'points', 'items' => [['label' => 'Group A', 'value' => '40'], ['label' => 'Group B', 'value' => '75'], ['label' => 'Group C', 'value' => '60']], 'note' => 'Illustrative data only — replace before publishing.'],
+            ],
+            // EA_COMPONENT_LIBRARY_EXPANSION_V2
+            'audio-player' => [
+                'label' => 'Audio player', 'category' => 'media', 'description' => 'Native audio playback with optional cover and transcript.',
+                'variants' => ['card' => 'Card', 'compact' => 'Compact'],
+                'container' => true,
+                'props' => [
+                    'heading' => $text(160), 'intro' => ['type' => 'text', 'max' => 1000],
+                    'audioUrl' => ['type' => 'url'], 'image' => $media(),
+                    'transcript' => ['type' => 'text', 'max' => 12000],
+                ],
+                'defaults' => ['heading' => 'Listen to the lesson', 'intro' => 'Add a direct audio file URL.', 'audioUrl' => '', 'transcript' => ''],
+            ],
+            'before-after' => [
+                'label' => 'Before and after', 'category' => 'media', 'description' => 'Compare two images side by side or switch between them.',
+                'variants' => ['side-by-side' => 'Side by side', 'image-toggle' => 'Image toggle'],
+                'container' => true,
+                'props' => [
+                    'heading' => $text(160), 'intro' => ['type' => 'text', 'max' => 1000],
+                    'beforeImage' => $media(), 'afterImage' => $media(),
+                    'beforeLabel' => $text(80), 'afterLabel' => $text(80),
+                    'note' => ['type' => 'text', 'max' => 500],
+                ],
+                'defaults' => ['heading' => 'Compare the results', 'intro' => '', 'beforeLabel' => '', 'afterLabel' => '', 'note' => ''],
+            ],
+            // EA_COMPONENT_LIBRARY_EXPANSION_V3
+            'countdown' => [
+                'label' => 'Event countdown', 'category' => 'conversion', 'description' => 'Countdown to an explicitly configured date and UTC offset.',
+                'variants' => ['countdown-cards' => 'Countdown cards', 'countdown-compact' => 'Compact countdown'],
+                'container' => true,
+                'props' => [
+                    'heading' => $text(160), 'intro' => ['type' => 'text', 'max' => 1000],
+                    'countdownDate' => $text(10), 'countdownTime' => $text(5),
+                    'countdownOffset' => ['type' => 'enum', 'values' => ['+00:00', '+01:00', '+02:00', '+03:00', '+04:00', '+05:00', '+06:00', '+07:00', '+08:00', '+09:00', '+10:00', '+11:00', '+12:00', '+13:00', '+14:00', '-01:00', '-02:00', '-03:00', '-04:00', '-05:00', '-06:00', '-07:00', '-08:00', '-09:00', '-10:00', '-11:00', '-12:00', '-09:30', '-03:30', '+03:30', '+04:30', '+05:30', '+05:45', '+06:30', '+08:45', '+09:30', '+10:30', '+12:45', '+13:45']],
+                    'expiredText' => $text(180), 'primaryCta' => $link(),
+                ],
+                'defaults' => ['heading' => 'Upcoming event', 'intro' => '', 'countdownDate' => '', 'countdownTime' => '18:00', 'countdownOffset' => '+03:30', 'expiredText' => ''],
+            ],
+            'interactive-calculator' => [
+                'label' => 'Interactive calculator', 'category' => 'content', 'description' => 'Live calculation using one of four predefined operations.',
+                'variants' => ['calculator-card' => 'Calculator card', 'calculator-inline' => 'Inline calculator'],
+                'container' => true,
+                'props' => [
+                    'heading' => $text(160), 'intro' => ['type' => 'text', 'max' => 1000],
+                    'calcOperation' => ['type' => 'enum', 'values' => ['percentage-of', 'discount-price', 'multiply-values', 'average-values']],
+                    'calcValueA' => $text(24), 'calcValueB' => $text(24), 'unit' => $text(30), 'note' => ['type' => 'text', 'max' => 500],
+                ],
+                'defaults' => ['heading' => 'Try the calculation', 'intro' => '', 'calcOperation' => 'percentage-of', 'calcValueA' => '100', 'calcValueB' => '20', 'unit' => '', 'note' => ''],
+            ],
+            // EA_COMPONENT_LIBRARY_EXPANSION_V4
+            'flashcards' => [
+                'label' => 'Flashcards', 'category' => 'content', 'description' => 'Recall practice with independent revealable answers.',
+                'variants' => ['flashcard-grid' => 'Study cards', 'flashcard-list' => 'Review list'],
+                'container' => true,
+                'props' => ['heading' => $text(160), 'intro' => ['type' => 'text', 'max' => 1000],
+                    'items' => ['type' => 'list', 'min' => 1, 'max' => 12, 'item' => ['question' => $text(240, true), 'answer' => ['type' => 'text', 'max' => 2000, 'required' => true]]]],
+                'defaults' => ['heading' => 'مرور مفاهیم', 'intro' => '', 'items' => [['question' => 'یادگیری فعال چیست؟', 'answer' => 'یادگیری همراه با تمرین و بازیابی دانش.'], ['question' => 'تمرین بازیابی چیست؟', 'answer' => 'تلاش برای یادآوری مطالب بدون نگاه به پاسخ.']]],
+            ],
+            'interactive-quiz' => [
+                'label' => 'Practice quiz', 'category' => 'content', 'description' => 'Three-option self-assessment with immediate feedback; no recorded grades.',
+                'variants' => ['quiz-cards' => 'Question cards', 'quiz-compact' => 'Compact practice'],
+                'container' => true,
+                'props' => ['heading' => $text(160), 'intro' => ['type' => 'text', 'max' => 1000],
+                    'items' => ['type' => 'list', 'min' => 1, 'max' => 10, 'item' => ['question' => $text(300, true), 'optionA' => $text(240, true), 'optionB' => $text(240, true), 'optionC' => $text(240, true), 'correctOption' => ['type' => 'enum', 'values' => ['A', 'B', 'C'], 'required' => true], 'explanation' => ['type' => 'text', 'max' => 1500]]]],
+                'defaults' => ['heading' => 'خودآزمایی', 'intro' => '', 'items' => [['question' => 'حاصل ۳ × ۴ چیست؟', 'optionA' => '۷', 'optionB' => '۱۲', 'optionC' => '۱۴', 'correctOption' => 'B', 'explanation' => '۳ گروه چهارعضوی، ۱۲ عضو دارند.']]],
+            ],
+            'learning-objectives' => [
+                'label' => 'Learning objectives', 'category' => 'content', 'description' => 'Observable learning outcomes with evidence of achievement.',
+                'variants' => ['objectives-grid' => 'Outcome cards', 'objectives-list' => 'Outcome list'],
+                'container' => true,
+                'props' => ['heading' => $text(160), 'intro' => ['type' => 'text', 'max' => 1000],
+                    'items' => ['type' => 'list', 'min' => 1, 'max' => 12, 'item' => ['title' => $text(200, true), 'description' => ['type' => 'text', 'max' => 1000], 'evidence' => $text(300), 'skillLevel' => $text(80)]]],
+                'defaults' => ['heading' => 'اهداف یادگیری', 'intro' => '', 'items' => [['title' => 'تحلیل مسئله', 'description' => 'مسئله را به اجزای کوچک‌تر تقسیم کنید.', 'evidence' => 'ارائه یک راه‌حل مستدل', 'skillLevel' => 'کاربردی']]],
+            ],
+            'interactive-hotspot' => [
+                'label' => 'Image hotspots', 'category' => 'media', 'description' => 'Selectable numbered image points with accessible explanatory text.',
+                'variants' => ['hotspot-below' => 'Image with notes below', 'hotspot-split' => 'Image and notes'],
+                'container' => true,
+                'props' => ['heading' => $text(160), 'intro' => ['type' => 'text', 'max' => 1000], 'image' => $media(),
+                    'items' => ['type' => 'list', 'min' => 1, 'max' => 8, 'item' => ['title' => $text(160, true), 'description' => ['type' => 'text', 'max' => 1200, 'required' => true], 'pointX' => $text(8, true), 'pointY' => $text(8, true)]]],
+                'defaults' => ['heading' => 'نقاط مهم تصویر', 'intro' => '', 'items' => [['title' => 'نقطه اول', 'description' => 'توضیح بخش نخست تصویر', 'pointX' => '30', 'pointY' => '35'], ['title' => 'نقطه دوم', 'description' => 'توضیح بخش دوم تصویر', 'pointX' => '70', 'pointY' => '65']]],
             ],
             'divider' => [
                 'label' => 'Divider', 'category' => 'layout', 'description' => 'Vertical rhythm between sections.',

@@ -21,6 +21,7 @@ interface Props {
   page: PageRecord;
   current: PageDocument;
   busy: boolean;
+  canRestore: boolean;
   onRestore: (revisionId: string) => Promise<void>;
   onRollback?: (revisionId: string) => Promise<void>;
 }
@@ -30,7 +31,7 @@ const when = (value: string): string => {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'medium' });
 };
 
-export function HistoryDialog({ open, onOpenChange, api, page, current, busy, onRestore, onRollback }: Props) {
+export function HistoryDialog({ open, onOpenChange, api, page, current, busy, canRestore, onRestore, onRollback }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<RevisionDetail | null>(null);
   const [diff, setDiff] = useState<DocumentDiff | null>(null);
@@ -49,6 +50,8 @@ export function HistoryDialog({ open, onOpenChange, api, page, current, busy, on
     if (!open || !selected) return;
     let alive = true;
     setLoading(true);
+    setDetail(null);
+    setDiff(null);
     setError(null);
     void api
       .get<{ revision: RevisionDetail }>('revision', { page: page.id, id: selected })
@@ -159,21 +162,22 @@ export function HistoryDialog({ open, onOpenChange, api, page, current, busy, on
 
               <button
                 type="button"
-                disabled={busy || isCurrentDraft || detail.document === null}
+                disabled={busy || loading || !canRestore || detail.id !== selected || isCurrentDraft || detail.document === null}
                 onClick={() => void onRestore(detail.id)}
                 className="justify-self-start rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
               >
                 {busy ? 'در حال بازیابی…' : isCurrentDraft ? 'همین پیش‌نویس فعلی است' : 'بازیابی این نسخه'}
               </button>
+              {!canRestore && <p className="text-xs text-amber-800">بازیابی نیازمند مجوز و پیش‌نویس ذخیره‌شده بدون تعارض است.</p>}
               <p className="text-[11px] leading-4 text-slate-500">
                 بازگردانی نسخهٔ #{page.revisions[0]?.revision_number ? page.revisions[0].revision_number + 1 : 1} را می‌سازد؛ چیزی حذف نمی‌شود.
               </p>
               {onRollback && (
                 <button
                   type="button"
-                  disabled={busy || page.status === 'archived' || detail.document === null}
+                  disabled={busy || loading || !canRestore || detail.id !== selected || page.status === 'archived' || detail.document === null}
                   onClick={() => {
-                    if (window.confirm(`Publish revision #${detail.revisionNumber} to the live site? Current draft revisions are kept.`)) {
+                    if (window.confirm(`نسخهٔ #${detail.revisionNumber} در سایت عمومی منتشر شود؟ نسخه‌های پیش‌نویس حفظ می‌شوند.`)) {
                       void onRollback(detail.id);
                     }
                   }}

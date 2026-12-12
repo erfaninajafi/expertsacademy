@@ -33,7 +33,8 @@ $figure = static function (array $item) use ($ctx): string {
                 <?php foreach ($items as $index => $item): ?>
                     <li>
                         <span class="cms-showcase__index" aria-hidden="true"><?= $e(sprintf('%02d', $index + 1)) ?></span>
-                        <h3 class="cms-showcase__name"><?= $e($item['title'] ?? '') ?></h3>
+                        <?php if (!empty($item['meta'])): ?><p class="cms-eyebrow"><?= $e($item['meta']) ?></p><?php endif; ?>
+                        <h3 class="cms-showcase__name"><?php if (!empty($item['href'])): ?><a href="<?= $e($item['href']) ?>"><?= $e($item['title'] ?? '') ?></a><?php else: ?><?= $e($item['title'] ?? '') ?><?php endif; ?></h3>
                         <?php if (!empty($item['body'])): ?><p class="cms-showcase__copy"><?= nl2br($e($item['body'])) ?></p><?php endif; ?>
                     </li>
                 <?php endforeach; ?>
@@ -46,7 +47,8 @@ $figure = static function (array $item) use ($ctx): string {
                     <?= $figure($item) ?>
                     <div class="cms-showcase__tile-copy">
                         <?php if (!empty($item['meta'])): ?><p class="cms-eyebrow"><?= $e($item['meta']) ?></p><?php endif; ?>
-                        <h3 class="cms-showcase__name"><?= $e($item['title'] ?? '') ?></h3>
+                        <h3 class="cms-showcase__name"><?php if (!empty($item['href'])): ?><a href="<?= $e($item['href']) ?>"><?= $e($item['title'] ?? '') ?></a><?php else: ?><?= $e($item['title'] ?? '') ?><?php endif; ?></h3>
+                        <?php if (!empty($item['body'])): ?><p class="cms-showcase__copy"><?= nl2br($e($item['body'])) ?></p><?php endif; ?>
                     </div>
                 </li>
             <?php endforeach; ?>

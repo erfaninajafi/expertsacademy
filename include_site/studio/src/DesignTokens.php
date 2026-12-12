@@ -139,6 +139,10 @@ final class DesignTokens
             $errors['tokens.mode'] = 'Mode must be light or dark.';
         }
         foreach (['light','dark'] as $mode) {
+            if (!is_array($tokens['colors'][$mode] ?? null)) {
+                $errors["tokens.colors.$mode"] = 'Expected a colour palette object.';
+                continue;
+            }
             foreach (self::COLOR_KEYS as $key) {
                 $value = $tokens['colors'][$mode][$key] ?? null;
                 if (!is_string($value) || preg_match('/\A#[0-9a-fA-F]{6}\z/D', $value) !== 1) {
@@ -255,7 +259,7 @@ final class DesignTokens
         if (!in_array($tokens['button']['style'] ?? null, ['solid','outline'], true)) {
             $errors['tokens.button.style'] = 'Unknown button style.';
         }
-        if (array_key_exists('radius', $tokens['button'] ?? []) && !in_array($tokens['button']['radius'], ['small','medium','large','xl','pill'], true)) {
+        if (array_key_exists('radius', $tokens['button'] ?? []) && !in_array($tokens['button']['radius'], ['small','medium','large','xl','pill','قرصی'], true)) {
             $errors['tokens.button.radius'] = 'Unknown button radius token.';
         }
         if (!in_array($tokens['background']['pattern'] ?? null, ['none','grid','grain'], true)) {
@@ -324,7 +328,20 @@ final class DesignTokens
     {
         $defaults = self::defaults();
         $mode = ($tokens['mode'] ?? 'light') === 'dark' ? 'dark' : 'light';
-        $colors = $tokens['colors'][$mode] ?? $defaults['colors'][$mode];
+        // Only validated hex values reach the colour CSS declarations. Optional
+        // semantic colours inherit defaults from the selected mode, not light mode.
+        $colors = $defaults['colors'][$mode];
+        $palette = $tokens['colors'][$mode] ?? [];
+        if (is_array($palette)) {
+            foreach ($colors as $key => $fallback) {
+                $value = $palette[$key] ?? null;
+                if (is_string($value) && preg_match('/\A#[0-9a-fA-F]{6}\z/D', $value) === 1) {
+                    $colors[$key] = $value;
+                }
+            }
+        }
+        $onAccent = self::contrast('#000000', $colors['accent']) >= self::contrast('#ffffff', $colors['accent'])
+            ? '#000000' : '#ffffff';
         $typography = $tokens['typography'] ?? $defaults['typography'];
         $weights = $typography['weights'] ?? $defaults['typography']['weights'];
         $tracking = $typography['tracking'] ?? $defaults['typography']['tracking'];
@@ -348,11 +365,13 @@ final class DesignTokens
             '--cms-muted' => $colors['muted'],
             '--cms-border' => $colors['border'],
             '--cms-accent' => $colors['accent'],
+            '--cms-on-accent' => $onAccent,
+            '--cms-color-scheme' => $mode,
             '--cms-success' => $colors['success'],
             '--cms-danger' => $colors['danger'],
             '--cms-focus' => $colors['focus'],
-            '--cms-info' => $colors['info'] ?? $defaults['colors']['light']['info'],
-            '--cms-warning' => $colors['warning'] ?? $defaults['colors']['light']['warning'],
+            '--cms-info' => $colors['info'],
+            '--cms-warning' => $colors['warning'],
             '--cms-font-latin' => self::fontStack((string) ($typography['latin'] ?? 'editorial')),
             '--cms-font-rtl' => self::fontStack((string) ($typography['rtl'] ?? 'academy')),
             '--cms-font-display-family' => self::fontStack((string) ($typography['latin'] ?? 'editorial')),

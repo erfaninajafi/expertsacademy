@@ -25,7 +25,7 @@ $slots = is_array($p['slots'] ?? null) ? $p['slots'] : [];
         <?= \ExpertsAcademy\Studio\Forms\FormSupport::previewNotice((string) ($ctx['locale'] ?? 'fa')) ?>
         <?php if ($variant === 'slots' && $slots): ?>
             <fieldset class="cms-booking__slots">
-                <legend>Available times</legend>
+                <legend><?= ($ctx['locale'] ?? 'fa') === 'fa' ? 'زمان‌های موجود' : 'Available times' ?></legend>
                 <?php foreach ($slots as $index => $slot): ?>
                     <label class="cms-booking__slot">
                         <input type="radio" name="slot" value="<?= $e($slot['label'] ?? '') ?>" <?= $index === 0 ? 'checked' : '' ?>>
@@ -36,19 +36,19 @@ $slots = is_array($p['slots'] ?? null) ? $p['slots'] : [];
             </fieldset>
         <?php endif; ?>
         <div class="cms-booking__fields">
-            <label for="<?= $e($uid) ?>-name">Name<input id="<?= $e($uid) ?>-name" name="name" type="text" autocomplete="name" required></label>
-            <label for="<?= $e($uid) ?>-email">Email<input id="<?= $e($uid) ?>-email" name="email" type="email" autocomplete="email" required></label>
+            <label for="<?= $e($uid) ?>-name"><span><?= ($ctx['locale'] ?? 'fa') === 'fa' ? 'نام' : 'Name' ?> <span class="cms-form-required" aria-hidden="true">*</span></span><input id="<?= $e($uid) ?>-name" name="name" type="text" autocomplete="name" required></label>
+            <label for="<?= $e($uid) ?>-email"><span><?= ($ctx['locale'] ?? 'fa') === 'fa' ? 'ایمیل' : 'Email' ?> <span class="cms-form-required" aria-hidden="true">*</span></span><input id="<?= $e($uid) ?>-email" name="email" type="email" autocomplete="email" required></label>
         </div>
         <?php if ($variant !== 'slots' && $slots): ?>
-            <label class="cms-booking__select" for="<?= $e($uid) ?>-slot">Preferred time
+            <label class="cms-booking__select" for="<?= $e($uid) ?>-slot"><?= ($ctx['locale'] ?? 'fa') === 'fa' ? 'زمان مورد نظر' : 'Preferred time' ?>
                 <select id="<?= $e($uid) ?>-slot" name="slot">
                     <?php foreach ($slots as $slot): ?><option><?= $e($slot['label'] ?? '') ?></option><?php endforeach; ?>
                 </select>
             </label>
         <?php endif; ?>
         <div class="cms-booking__foot">
-            <p style="font-size:.875rem;color:#596b7d"><?= ($ctx['locale'] ?? 'fa') === 'fa' ? 'این فرم درخواست زمان است و رزرو را قطعی نمی‌کند.' : 'This is a time request, not a confirmed booking.' ?></p>
-            <button class="cms-button cms-button--primary" type="submit" <?= \ExpertsAcademy\Studio\Forms\FormSupport::isPreview() ? 'disabled title="Preview mode"' : '' ?>><?= $e($p['submitLabel'] ?? 'Request this time') ?></button>
+            <p class="cms-form-notice"><?= ($ctx['locale'] ?? 'fa') === 'fa' ? 'این فرم درخواست زمان است و رزرو را قطعی نمی‌کند.' : 'This is a time request, not a confirmed booking.' ?></p>
+            <button class="cms-button cms-button--primary" type="submit" <?= \ExpertsAcademy\Studio\Forms\FormSupport::isPreview() ? 'disabled title="Preview mode"' : '' ?>><?= $e($p['submitLabel'] ?? (($ctx['locale'] ?? 'fa') === 'fa' ? 'درخواست این زمان' : 'Request this time')) ?></button>
             <?php if (!empty($p['note'])): ?><p class="cms-booking__note"><?= $e($p['note']) ?></p><?php endif; ?>
         </div>
     </form>

@@ -3,6 +3,7 @@
 $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
+$fa = ($ctx['locale'] ?? 'en') === 'fa';
 $tag = 'h' . $ctx['headingLevel'];
 $items = is_array($p['items'] ?? null) ? $p['items'] : [];
 ?>
@@ -22,7 +23,7 @@ $items = is_array($p['items'] ?? null) ? $p['items'] : [];
     <ul class="cms-checklist__list">
         <?php foreach ($items as $item): ?>
             <li class="cms-checklist__item <?= ($item['done'] ?? 'yes') === 'no' ? 'is-missing' : 'is-done' ?>">
-                <span class="cms-checklist__mark" aria-hidden="true"><?= ($item['done'] ?? 'yes') === 'no' ? '–' : '✓' ?></span>
+                <span class="cms-checklist__mark" role="img" aria-label="<?= ($item['done'] ?? 'yes') === 'no' ? ($fa ? 'شامل نمی‌شود' : 'Not included') : ($fa ? 'شامل می‌شود' : 'Included') ?>"><?= ($item['done'] ?? 'yes') === 'no' ? '–' : '✓' ?></span>
                 <span class="cms-checklist__body">
                     <span class="cms-checklist__text"><?= $e($item['text'] ?? '') ?></span>
                     <?php if (!empty($item['detail'])): ?><span class="cms-checklist__detail"><?= $e($item['detail']) ?></span><?php endif; ?>

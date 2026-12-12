@@ -12,7 +12,7 @@ $items = is_array($p['items'] ?? null) ? $p['items'] : [];
             <li>
                 <a href="<?= $e($item['href'] ?? '#') ?>" rel="noopener">
                     <span class="cms-social__label"><?= $e($item['label'] ?? '') ?></span>
-                    <?php if (!empty($item['handle'])): ?><span class="cms-social__handle"><?= $e($item['handle']) ?></span><?php endif; ?>
+                    <?php if (!empty($item['handle'])): ?><bdi class="cms-social__handle"><?= $e($item['handle']) ?></bdi><?php endif; ?>
                 </a>
             </li>
         <?php endforeach; ?>

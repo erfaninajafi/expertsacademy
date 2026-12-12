@@ -4,7 +4,9 @@ $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
 $tag = 'h' . $ctx['headingLevel'];
-$items = is_array($p['items'] ?? null) ? $p['items'] : [];
+$items = is_array($p['items'] ?? null) ? array_values($p['items']) : [];
+$fa = ($ctx['locale'] ?? 'en') === 'fa';
+$listLabel = trim((string) ($p['heading'] ?? '')) ?: ($fa ? 'خط زمانی' : 'Timeline');
 ?>
 <div class="cms-timeline cms-timeline--<?= $e($variant) ?>">
     <?php if (!empty($p['heading']) || !empty($p['intro'])): ?>
@@ -19,10 +21,10 @@ $items = is_array($p['items'] ?? null) ? $p['items'] : [];
     </div><?php endif; ?>
         </header>
     <?php endif; ?>
-    <ol class="cms-timeline__list">
+    <ol class="cms-timeline__list"<?= $variant === 'horizontal' ? ' tabindex="0" aria-label="' . $e($listLabel) . '"' : '' ?>>
         <?php foreach ($items as $index => $item): ?>
             <li class="cms-timeline__item">
-                <div class="cms-timeline__marker" aria-hidden="true"><?= $e($item['marker'] ?? sprintf('%02d', $index + 1)) ?></div>
+                <div class="cms-timeline__marker"<?= empty($item['marker']) ? ' aria-hidden="true"' : '' ?>><?= $e($item['marker'] ?? sprintf('%02d', $index + 1)) ?></div>
                 <div class="cms-timeline__card">
                     <?php if (!empty($item['meta'])): ?><p class="cms-eyebrow"><?= $e($item['meta']) ?></p><?php endif; ?>
                     <h3 class="cms-timeline__heading"><?= $e($item['title'] ?? '') ?></h3>

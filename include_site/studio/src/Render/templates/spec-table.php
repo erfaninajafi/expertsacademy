@@ -3,6 +3,7 @@
 $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
+$fa = ($ctx['locale'] ?? 'en') === 'fa';
 $tag = 'h' . $ctx['headingLevel'];
 $items = is_array($p['items'] ?? null) ? $p['items'] : [];
 ?>
@@ -21,9 +22,9 @@ $items = is_array($p['items'] ?? null) ? $p['items'] : [];
     <?php endif; ?>
 
     <?php if ($variant === 'table'): ?>
-        <div class="cms-spec__wrap">
+        <div class="cms-spec__wrap" role="region" tabindex="0" aria-label="<?= $fa ? 'مشخصات' : 'Specification' ?>">
             <table class="cms-spec__table">
-                <caption class="sr-only"><?= $e($p['heading'] ?? 'Specification') ?></caption>
+                <caption class="sr-only"><?= $e($p['heading'] ?? ($fa ? 'مشخصات' : 'Specification')) ?></caption>
                 <tbody>
                     <?php foreach ($items as $item): ?>
                         <tr>

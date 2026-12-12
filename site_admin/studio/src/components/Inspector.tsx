@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ComponentDefinition, Device, MediaItem, PageDocument, PageSection, ThemeTokens } from '../types';
+import type { ComponentDefinition, Device, MediaItem, PageDocument, PageSection, PropSchema, ThemeTokens } from '../types';
 import { findComponent, useEditor } from '../store';
-import { Field } from './Fields';
+import { Field, isVariantFieldVisible, isVisualParameter, matchesParameterSearch, visualParameterGroup, visualParameterGroups, visualParameterHelp, visualParameterLabel, visualParameterOption } from './Fields';
 import { MediaPicker } from './MediaPicker';
-import { deviceLabel } from '../i18n';
+import { deviceLabel, fieldLabel } from '../i18n';
 import type { ApiClient } from '../api';
 import { PublishedThemePanel } from './PublishedThemePanel';
 import './Inspector.css';
@@ -58,6 +58,7 @@ function PagePanel({ document, canEdit, media }: { document: PageDocument; canEd
   const setTheme = useEditor((state) => state.setTheme);
   const setSettings = useEditor((state) => state.setSettings);
   const tokens = document.theme?.tokens;
+  const centralTheme = document.theme?.source === 'central';
   const mode = tokens?.mode ?? 'light';
   const colors = tokens?.colors?.[mode] ?? {};
 
@@ -141,6 +142,8 @@ function PagePanel({ document, canEdit, media }: { document: PageDocument; canEd
       </Row>
 
       <Row title="رنگ‌ها و سبک کلی صفحه" defaultOpen={false}>
+        {centralTheme && <p className="text-xs text-slate-600" role="status">پوسته مرکزی فعال است. این مقادیر، نسخه اختصاصی محفوظ صفحه هستند؛ برای تغییرشان ابتدا حالت اختصاصی را انتخاب کنید.</p>}
+        <fieldset disabled={!canEdit || centralTheme} className="grid min-w-0 gap-3 border-0 p-0 disabled:opacity-60">
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className={labelClass} htmlFor="token-mode">حالت</label>
@@ -192,6 +195,7 @@ function PagePanel({ document, canEdit, media }: { document: PageDocument; canEd
         <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
           <input type="checkbox" checked={tokens.motion.enabled} disabled={!canEdit}
             onChange={(event) => patchTokens({ motion: { ...tokens.motion, enabled: event.target.checked } })} />فعال‌کردن انیمیشن ورود</label>
+        </fieldset>
       </Row>
 
       <Row title="چیدمان و پس‌زمینه صفحه" defaultOpen={false}>
@@ -239,8 +243,11 @@ function SectionPanel({ section, canEdit, onDeleteSection }: { section: PageSect
           <label className="text-xs font-medium text-slate-600">ستون‌ها<input type="number" min={1} max={12} className={inputClass} value={section.layout.columns} disabled={!canEdit}
               onChange={(event) => setLayout(section.id, 'columns', Number(event.target.value))} />
           </label>
-          <label className="text-xs font-medium text-slate-600">فاصلهٔ عمودی (پیکسل)<input type="number" min={0} max={200} className={inputClass} value={section.layout.paddingY} disabled={!canEdit}
+          <label className="text-xs font-medium text-slate-600">فاصلهٔ عمودی (۷۲ = پیش‌فرض تم)<input type="number" min={0} max={200} className={inputClass} value={section.layout.paddingY} disabled={!canEdit}
               onChange={(event) => setLayout(section.id, 'paddingY', Number(event.target.value))} />
+          </label>
+          <label className="text-xs font-medium text-slate-600">فاصلهٔ شبکه (۲۴ = پیش‌فرض تم)<input type="number" min={0} max={70} className={inputClass} value={section.layout.gap} disabled={!canEdit}
+              onChange={(event) => setLayout(section.id, 'gap', Number(event.target.value))} />
           </label>
         </div>
         <fieldset>
@@ -281,6 +288,62 @@ function SectionPanel({ section, canEdit, onDeleteSection }: { section: PageSect
   );
 }
 
+// EA_COMPONENT_PARAMETER_UPGRADE_V10: shared V8/V9 rules in the actual page inspector.
+type ParameterTab = 'content' | 'appearance';
+type ParameterEntry = [string, PropSchema];
+
+function parameterTitle(key: string): string {
+  return isVisualParameter(key) ? visualParameterLabel(key) : fieldLabel(key);
+}
+
+function parameterSearchTerms(key: string, schema: PropSchema): string[] {
+  const terms = [key, parameterTitle(key), schema.type, visualParameterHelp(key) ?? ''];
+  if (isVisualParameter(key)) {
+    terms.push(visualParameterGroups.find((group) => group.id === visualParameterGroup(key))?.label ?? '');
+  }
+  if (schema.type === 'enum') {
+    terms.push(...schema.values.flatMap((option) => [option, visualParameterOption(key, option)]));
+  }
+  if (schema.type === 'object' || schema.type === 'list') {
+    for (const [child, rule] of Object.entries(schema.type === 'object' ? schema.fields : schema.item)) {
+      terms.push(...parameterSearchTerms(child, rule));
+    }
+  }
+  return terms;
+}
+
+function blockParameterModel(definition: ComponentDefinition, variant: string, props: Record<string, unknown>, query: string) {
+  const effective = { ...definition.defaultProps, ...props };
+  const visible = Object.entries(definition.schema).filter(([key]) => isVariantFieldVisible(definition.type, variant, key, effective));
+  const content = visible.filter(([key]) => !isVisualParameter(key));
+  const appearance = visible.filter(([key]) => isVisualParameter(key));
+  const search = (entries: ParameterEntry[]) => entries.filter(([key, schema]) => matchesParameterSearch(query, ...parameterSearchTerms(key, schema)));
+  return {
+    effective,
+    content,
+    appearance,
+    searchedContent: search(content),
+    searchedAppearance: search(appearance),
+    hidden: Object.keys(definition.schema).length - visible.length,
+  };
+}
+
+function resetBlockParameter(definition: ComponentDefinition, props: Record<string, unknown>, key: string): Record<string, unknown> | null {
+  if (!isVisualParameter(key) || !Object.prototype.hasOwnProperty.call(definition.schema, key) || !Object.prototype.hasOwnProperty.call(definition.defaultProps, key)) return null;
+  const value = definition.defaultProps[key];
+  if (value === undefined) return null;
+  // Defaults are JSON values from the registry; do not share mutable media objects.
+  return { ...props, [key]: JSON.parse(JSON.stringify(value)) as unknown };
+}
+
+function readOnlyParameter(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (Array.isArray(value)) return `${value.length} مورد`;
+  if (typeof value === 'object') return 'محتوای ساختاریافته (فقط‌خواندنی)';
+  const text = String(value);
+  return text.length > 200 ? `${text.slice(0, 200)}…` : text;
+}
+
 function BlockPanel({ document, definition, canEdit, media, onUpload }: { document: PageDocument; definition: ComponentDefinition; canEdit: boolean; media?: MediaItem[]; onUpload?: (file: File, alt: string) => Promise<void> }) {
   const selected = useEditor((state) => state.selected);
   const component = findComponent(document, selected);
@@ -292,9 +355,46 @@ function BlockPanel({ document, definition, canEdit, media, onUpload }: { docume
   const setA11y = useEditor((state) => state.setA11y);
   const setDevices = useEditor((state) => state.setDevices);
   const [breakpoint, setBreakpoint] = useState<Device>('desktop');
+  const [parameterTab, setParameterTab] = useState<ParameterTab>('content');
+  const [parameterQuery, setParameterQuery] = useState('');
 
   if (!component) return <p className="text-sm text-slate-500">یک بلوک را روی بوم انتخاب کنید.</p>;
   const override = component.responsive[breakpoint] ?? {};
+  const parameterModel = blockParameterModel(definition, component.variant, component.props, parameterQuery);
+  const isSearching = parameterQuery.trim() !== '';
+  const searched = parameterTab === 'content' ? parameterModel.searchedContent : parameterModel.searchedAppearance;
+  const activeCount = parameterTab === 'content' ? parameterModel.content.length : parameterModel.appearance.length;
+  const groupedAppearance = visualParameterGroups.map((group) => ({
+    ...group, entries: parameterModel.searchedAppearance.filter(([key]) => visualParameterGroup(key) === group.id),
+  })).filter((group) => group.entries.length > 0);
+
+  const renderParameter = ([key, schema]: ParameterEntry, visual: boolean) => {
+    const value = parameterModel.effective[key];
+    const hasDefault = Object.prototype.hasOwnProperty.call(definition.defaultProps, key) && definition.defaultProps[key] !== undefined;
+    const canReset = visual && canEdit && hasDefault && JSON.stringify(value) !== JSON.stringify(definition.defaultProps[key]);
+    return (
+      <div key={key} className="min-w-0 space-y-1.5 border-b border-slate-100 pb-3 last:border-b-0 last:pb-0">
+        {!canEdit ? (
+          <div className="break-words text-xs text-slate-600">
+            <span className="block font-medium">{parameterTitle(key)}</span>
+            <span>{schema.type === 'enum' && typeof value === 'string' ? visualParameterOption(key, value) : readOnlyParameter(value)}</span>
+          </div>
+        ) : (
+          <Field schema={schema} path={key} value={value} media={media} onUpload={onUpload}
+            onChange={(next) => { if (canEdit) updateProps(component.id, { ...component.props, [key]: next }); }} />
+        )}
+        {visual && canEdit && hasDefault && (
+          <button type="button" disabled={!canReset} aria-label={`بازنشانی ${parameterTitle(key)}`}
+            className="rounded-md px-2 py-1 text-[11px] font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-40"
+            onClick={() => {
+              if (!canEdit) return;
+              const next = resetBlockParameter(definition, component.props, key);
+              if (next !== null) updateProps(component.id, next);
+            }}>↶ بازگردانی پیش‌فرض</button>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="grid gap-3">
@@ -310,13 +410,36 @@ function BlockPanel({ document, definition, canEdit, media, onUpload }: { docume
         <p className="text-[11px] leading-5 text-slate-500">{definition.description}</p>
       </Row>
 
-      <Row title="محتوای کامپوننت">
-        {Object.entries(definition.schema).map(([key, schema]) => (
-          <Field key={key} schema={schema} path={key} value={component.props[key]} media={media} onUpload={onUpload}
-            onChange={(value) => updateProps(component.id, { ...component.props, [key]: value })} />
-        ))}
-        {Object.keys(definition.schema).length === 0 && <p className="text-xs text-slate-500">این بلوک فیلد محتوایی ندارد.</p>}
-      </Row>
+      <section className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-2.5" aria-label="پارامترهای کامپوننت">
+        <div role="group" aria-label="نوع پارامترها" className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+          {([['content', 'محتوا', parameterModel.content.length], ['appearance', 'ظاهر و طراحی', parameterModel.appearance.length]] as const).map(([id, title, count]) => (
+            <button key={id} type="button" aria-pressed={parameterTab === id}
+              className={`min-w-0 rounded-md px-2 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 ${parameterTab === id ? 'bg-white text-indigo-800 shadow-sm' : 'text-slate-600'}`}
+              onClick={() => setParameterTab(id)}>{title} <span className="font-normal">({count})</span></button>
+          ))}
+        </div>
+        <div className="ea-inspector-parameter-search">
+          <div className="ea-inspector-search-heading"><span>جستجوی تنظیمات</span>{parameterQuery && <button type="button" className="rounded-md px-2 py-1 text-xs text-indigo-700 hover:bg-indigo-50" onClick={() => setParameterQuery('')} aria-label="پاک کردن جستجو">پاک‌کردن</button>}</div>
+          <input type="search" aria-label="جستجوی پارامترهای بلوک" placeholder="جستجو…" value={parameterQuery}
+            onChange={(event) => setParameterQuery(event.target.value)} className={`${inputClass} min-w-0 flex-1`} />
+        </div>
+        <p role="status" className="text-[11px] leading-5 text-slate-500">{searched.length} از {activeCount} پارامتر مرتبط{parameterModel.hidden > 0 ? ` · ${parameterModel.hidden} پارامتر نامرتبط با طرح یا تنظیمات فعلی پنهان است.` : ''}</p>
+        {!canEdit && <p className="rounded-md bg-slate-50 p-2 text-xs text-slate-600">حالت فقط‌خواندنی؛ تنظیمات قابل تغییر نیستند.</p>}
+        {searched.length === 0 && <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">{isSearching ? 'پارامتر مطابق جستجو یافت نشد؛ زبانه دیگر را نیز بررسی کنید.' : 'در این طرح پارامتری برای این زبانه وجود ندارد. تنظیمات عمومی بلوک در پایین قرار دارند.'}</p>}
+        {parameterTab === 'content' ? (
+          <div className="grid gap-3">{parameterModel.searchedContent.map((entry) => renderParameter(entry, false))}</div>
+        ) : (
+          <div className="grid gap-2">
+            {groupedAppearance.map((group, index) => (
+              <Row key={`${group.id}-${isSearching}`} title={`${group.label} (${group.entries.length})`} defaultOpen={isSearching || index === 0}>
+                {group.entries.map((entry) => renderParameter(entry, true))}
+              </Row>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <h3 className="px-1 text-xs font-semibold text-slate-500">تنظیمات عمومی بلوک</h3>
 
       <Row title="طراحی و فاصله‌گذاری" defaultOpen={false}>
         <div className="grid grid-cols-3 gap-2">
@@ -370,24 +493,26 @@ function BlockPanel({ document, definition, canEdit, media, onUpload }: { docume
 
       <Row title="انیمیشن و حرکت" defaultOpen={false}>
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-xs font-medium text-slate-600">پیش‌تنظیم<select className={inputClass} value={component.animation.preset} disabled={!canEdit}
+          <label className="text-xs font-medium text-slate-600">پیش‌تنظیم<select className={inputClass} value={component.animation.preset === 'fade' ? 'muted' : component.animation.preset} disabled={!canEdit}
               onChange={(event) => setAnimation(component.id, 'preset', event.target.value as typeof component.animation.preset)}>
               <option value="none">هیچ</option>
               <option value="muted">محو</option>
               <option value="rise">بالا آمدن</option>
+              <option value="slide">حرکت افقی</option>
+              <option value="scale">بزرگ‌شدن</option>
               <option value="stagger">پله‌ای</option>
             </select>
           </label>
           <label className="text-xs font-medium text-slate-600">مدت (میلی‌ثانیه)<input type="number" min={0} max={2000} step={20} className={inputClass} value={component.animation.duration} disabled={!canEdit}
-              onChange={(event) => setAnimation(component.id, 'duration', Number(event.target.value))} />
+              onChange={(event) => setAnimation(component.id, 'duration', Math.max(0, Math.min(2000, Math.round(Number(event.target.value) || 0))))} />
           </label>
           <label className="text-xs font-medium text-slate-600">تأخیر (میلی‌ثانیه)<input type="number" min={0} max={2000} step={20} className={inputClass} value={component.animation.delay} disabled={!canEdit}
-              onChange={(event) => setAnimation(component.id, 'delay', Number(event.target.value))} />
+              onChange={(event) => setAnimation(component.id, 'delay', Math.max(0, Math.min(2000, Math.round(Number(event.target.value) || 0))))} />
           </label>
-          <label className="text-xs font-medium text-slate-600">شتاب حرکت<select className={inputClass} value={component.animation.easing} disabled={!canEdit}
+          <label className="text-xs font-medium text-slate-600">شتاب حرکت<select className={inputClass} value={component.animation.easing === 'standard' ? 'calm' : component.animation.easing} disabled={!canEdit}
               onChange={(event) => setAnimation(component.id, 'easing', event.target.value as typeof component.animation.easing)}>
               <option value="calm">آرام</option>
-              <option value="standard">استاندارد</option>
+              <option value="snappy">سریع و پویا</option>
             </select>
           </label>
         </div>
@@ -455,11 +580,11 @@ export function Inspector({ api, document, definitions, section, canEdit, media,
     : null,
     [component?.id, document.sections],
   );
-  const locationLabel = component
+  const locationLabel = tab === 'block' && component
     ? `${document.title} / ${componentSection?.label || 'بخش'} / ${definition?.label || component.type}`
-    : visibleSection ? `${document.title} / ${visibleSection.label}` : document.title;
-  const selectedTitle = component ? definition?.label || component.type
-    : visibleSection?.label || document.title;
+    : tab === 'section' && visibleSection ? `${document.title} / ${visibleSection.label || 'بخش'}` : document.title;
+  const selectedTitle = tab === 'block' && component ? definition?.label || component.type
+    : tab === 'section' ? visibleSection?.label || 'تنظیمات بخش' : document.title;
 
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: 'page', label: 'صفحه' },
@@ -480,10 +605,10 @@ export function Inspector({ api, document, definitions, section, canEdit, media,
             </svg>
           </span>
           <span className="ea-inspector-heading">پنل تنظیمات</span>
-          <span className="ea-inspector-caption">Page Studio</span>
+          <span className="ea-inspector-caption">{canEdit ? 'Page Studio' : 'فقط‌خواندنی'}</span>
         </div>
         <div className="ea-inspector-context">
-          <span className="ea-inspector-context-eyebrow">آیتم انتخاب‌شده</span>
+          <span className="ea-inspector-context-eyebrow">در حال مشاهده {tab === 'page' ? 'صفحه' : tab === 'section' ? 'بخش' : 'بلوک'}</span>
           <strong className="ea-inspector-context-title" title={selectedTitle}>{selectedTitle}</strong>
           <span className="ea-inspector-breadcrumb" title={locationLabel}>{locationLabel}</span>
         </div>

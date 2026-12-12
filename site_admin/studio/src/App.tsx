@@ -4,7 +4,8 @@ import gsap from 'gsap';
 import { animate } from 'motion';
 import { ApiError, createApi, validate, type ApiClient } from './api';
 import { useEditor } from './store';
-import { localizeComponent } from './i18n';
+import { backupDraft, readDraftBackup, clearDraftBackup, savedDraftState, type DraftBackup } from './draftSafety';
+import { deviceLabel, localizeComponent } from './i18n';
 import type {
   ComponentDefinition,
   Device,
@@ -75,7 +76,18 @@ function AppShell() {
   const [activePage, setActivePage] = useState<string | null>(null);
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
-  const [busy, setBusy] = useState<'save' | 'publish' | 'create' | 'upload' | null>(null);
+  type Operation = 'save' | 'publish' | 'create' | 'upload' | 'open';
+  const [busy, setBusy] = useState<Operation | null>(null);
+  const operationRef = useRef<Operation | null>(null);
+  const begin = useCallback((operation: Operation) => {
+    if (operationRef.current !== null) return false;
+    operationRef.current = operation;
+    setBusy(operation);
+    return true;
+  }, []);
+  const end = useCallback(() => { operationRef.current = null; setBusy(null); }, []);
+  const [savePaused, setSavePaused] = useState(false);
+  const failedDraft = useRef<PageDocument | null>(null);
   const [preview, setPreview] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [pagesBrowserOpen, setPagesBrowserOpen] = useState(false);
@@ -92,21 +104,26 @@ function AppShell() {
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [validation, setValidation] = useState<ValidationResult | null>(null);
   const [conflict, setConflict] = useState(false);
-  const [recovery, setRecovery] = useState<{ document: PageDocument; at: number } | null>(null);
+  const [recovery, setRecovery] = useState<DraftBackup | null>(null);
+  const editable = canEdit && page?.status !== 'archived' && !recovery && !['open', 'publish', 'create'].includes(busy ?? '');
   const saveRef = useRef<(silent?: boolean) => Promise<void>>(async () => {});
   const [view, setView] = useState<'pages' | 'design' | 'components'>(() =>
     new URLSearchParams(window.location.search).get('view') === 'components' ? 'components' : 'pages'
   );
   const [leftTab, setLeftTab] = useState<'blocks' | 'layers'>('blocks');
-  const device: Device = 'desktop';
+  const [libraryGalleryOpen, setLibraryGalleryOpen] = useState(false);
+  useEffect(() => { setLibraryGalleryOpen(false); }, [activePage, view]);
+  const [device, setDevice] = useState<Device>('desktop');
+  const [canvasFocus, setCanvasFocus] = useState(false);
   const [themes, setThemes] = useState<ThemeRecord[]>([]);
   const headerRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
 
   const definitions = useMemo(() => new Map(registry.map((item) => [item.type, item])), [registry]);
   const activeSection = useMemo(
-    () => draft?.sections.find((section) => section.id === sectionId) ?? null,
-    [draft, sectionId],
+    () => (selected ? draft?.sections.find((section) => section.components.some(component => component.id === selected)) : undefined)
+      ?? draft?.sections.find((section) => section.id === sectionId) ?? null,
+    [draft, sectionId, selected],
   );
 
   const notify = (tone: Status['tone'], message: string): void => setStatus({ tone, message });
@@ -152,30 +169,35 @@ function AppShell() {
 
   const openPage = useCallback(
     async (id: string) => {
+      if (!begin('open')) return;
       try {
+        const previous = useEditor.getState();
+        if (previous.dirty && previous.page && previous.draft) {
+          if (!backupDraft(previous.page, previous.draft) && !window.confirm('ذخیره محلی در دسترس نیست. با خروج، تغییرات ذخیره‌نشده از دست می‌روند. ادامه می‌دهید؟')) return;
+        }
         const response = await api.get<{ page: PageRecord }>('pages', { id });
+        if (response.page.id !== id) throw new Error('پاسخ صفحه با درخواست مطابقت ندارد.');
+        const latest = useEditor.getState();
+        if (latest.dirty && latest.page && latest.draft && latest.draft !== previous.draft && !backupDraft(latest.page, latest.draft)) {
+          notify('error', 'تغییرات تازه هنوز ذخیره نشده‌اند؛ صفحه فعلی حفظ شد.');
+          return;
+        }
         load(response.page);
         setActivePage(id);
         setSectionId(response.page.document?.sections[0]?.id ?? null);
         setValidation(null);
         setConflict(false);
-        const backup = window.localStorage.getItem(`ea-studio:backup:${id}`);
-        if (backup && response.page.document) {
-          try {
-            const parsed = JSON.parse(backup) as { document: PageDocument; at: number };
-            if (parsed.document && JSON.stringify(parsed.document) !== JSON.stringify(response.page.document)) {
-              setRecovery(parsed);
-            }
-          } catch {
-            window.localStorage.removeItem(`ea-studio:backup:${id}`);
-          }
-        }
+        setSavePaused(false);
+        failedDraft.current = null;
+        setRecovery(readDraftBackup(response.page));
+        setQualityChecks(null);
+        setPreviewUrl(null);
         notify('info', `نسخهٔ ${response.page.version} از «${response.page.title}» بارگذاری شد.`);
       } catch (error) {
         notify('error', error instanceof Error ? error.message : 'بارگذاری صفحه ممکن نشد.');
-      }
+      } finally { end(); }
     },
-    [api, load],
+    [api, load, begin, end],
   );
 
   const openLegacyPage = useCallback(async (target: LegacyPageTarget, locale: 'fa' | 'en') => {
@@ -232,50 +254,64 @@ function AppShell() {
   }, [openLegacyPage, openPage, pages, pagesLoaded]);
 
   const handleSave = useCallback(async (silent = false) => {
-    if (!page || !draft) return;
-    setBusy('save');
+    const { page: target, draft: snapshot, dirty: changed } = useEditor.getState();
+    if (!target || !snapshot || !changed || !canEdit || target.status === 'archived' || conflict || recovery) return;
+    if (silent && (savePaused || failedDraft.current === snapshot)) return;
+    if (!begin('save')) return;
+    setSavePaused(false);
     try {
-      const result = await validate(config, draft);
+      const result = await validate(config, snapshot);
+      if (useEditor.getState().page?.id !== target.id) return;
       setValidation(result);
-      if (!result.valid) {
-        notify('error', 'سند اعتبارسنجی نشد. پیش از ذخیره، فیلدهای مشخص‌شده را اصلاح کنید.');
-        return;
-      }
+      if (!result.valid) throw new Error('سند اعتبارسنجی نشد. پیش از ذخیره، فیلدهای مشخص‌شده را اصلاح کنید.');
       const response = await api.send<{ page: PageRecord }>('pages', 'PUT', {
-        document: draft,
-        expectedVersion: page.version,
-      }, page.id);
-      useEditor.setState({ page: response.page, dirty: false });
-      setActivePage(response.page.id);
-      window.localStorage.removeItem(`ea-studio:backup:${response.page.id}`);
+        document: snapshot, expectedVersion: target.version,
+      }, target.id);
+      const current = useEditor.getState();
+      const update = savedDraftState(current, target, snapshot, response.page);
+      if (!update) return;
+      useEditor.setState(update);
+      if (update.dirty && current.draft) backupDraft(response.page, current.draft);
+      else clearDraftBackup(target.id);
+      failedDraft.current = null;
       setConflict(false);
-      await refreshPages();
-      notify('ok', silent
-        ? `نسخهٔ ${response.page.version} به‌صورت خودکار ذخیره شد.`
+      setQualityChecks(null);
+      notify('ok', update.dirty
+        ? `نسخهٔ ${response.page.version} ذخیره شد؛ تغییرات جدیدتر هنوز ذخیره نشده‌اند.`
+        : silent ? `نسخهٔ ${response.page.version} به‌صورت خودکار ذخیره شد.`
         : `نسخهٔ ${response.page.version} ذخیره شد. صفحهٔ عمومی تا زمان انتشار تغییری نمی‌کند.`);
+      // A failure refreshing the page list is not a failed save.
+      void refreshPages().catch(() => {});
     } catch (error) {
-      if (error instanceof ApiError) {
-        if (error.status === 409) {
-          setConflict(true);
-          notify('error', 'این صفحه در تب یا نشست دیگری تغییر کرده است. پیش از ادامه، نسخهٔ تازه را بارگذاری کنید.');
-        } else if (!silent) {
-          setValidation({ valid: false, errors: error.errors });
-          notify('error', error.message);
-        }
-      } else if (!silent) {
-        notify('error', 'ذخیره انجام نشد.');
+      failedDraft.current = snapshot;
+      setSavePaused(true);
+      if (error instanceof ApiError && error.status === 409) {
+        setConflict(true);
+        notify('error', 'این صفحه در تب یا نشست دیگری تغییر کرده است. تغییرات محلی حفظ شده‌اند؛ آخرین نسخه را بارگذاری کنید.');
+      } else {
+        if (error instanceof ApiError) setValidation({ valid: false, errors: error.errors });
+        notify('error', error instanceof Error ? error.message : 'ذخیره انجام نشد. برای تلاش مجدد روی ذخیره کلیک کنید.');
       }
-    } finally {
-      setBusy(null);
+    } finally { end(); }
+  }, [api, config, canEdit, conflict, recovery, savePaused, begin, end, refreshPages]);
+
+  const requireCleanPage = useCallback((target: PageRecord | null) => {
+    const current = useEditor.getState();
+    if (!target || current.page?.id !== target.id || current.page.version !== target.version || current.dirty || recovery || conflict) {
+      notify('error', 'ابتدا تغییرات پیش‌نویس یا بازیابی محلی را تعیین تکلیف کنید و دوباره تلاش کنید.');
+      return false;
     }
-  }, [api, config, draft, page, refreshPages]);
+    return true;
+  }, [conflict, recovery]);
 
   const loadChecks = useCallback(async (id: string) => {
     try {
+      const version = useEditor.getState().page?.version;
       const response = await api.get<{ checks: QualityChecks }>('quality', { id });
-      setQualityChecks(response.checks);
+      const current = useEditor.getState().page;
+      if (current?.id === id && current.version === version) setQualityChecks(response.checks);
     } catch {
-      setQualityChecks(null);
+      if (useEditor.getState().page?.id === id) setQualityChecks(null);
     }
   }, [api]);
 
@@ -283,20 +319,32 @@ function AppShell() {
     setPreviewUrl(null);
     setPublishOpen(true);
     setQualityChecks(null);
-    if (page) void loadChecks(page.id);
-  }, [loadChecks, page]);
+  }, []);
+
+  useEffect(() => {
+    if (!publishOpen || !page || dirty || busy !== null) return;
+    setQualityChecks(null);
+    void loadChecks(page.id);
+  }, [publishOpen, page?.id, page?.version, dirty, busy, loadChecks]);
 
   const applyPage = useCallback(async (updated: PageRecord, message: string) => {
-    useEditor.setState({ page: updated, dirty: false });
-    setActivePage(updated.id);
-    await refreshPages();
-    await loadChecks(updated.id);
+    const current = useEditor.getState();
+    if (current.page?.id !== updated.id) return;
+    // Publication/route metadata must never discard an unexpected local edit.
+    if (current.dirty) {
+      useEditor.setState({ page: updated });
+      if (current.draft) backupDraft(updated, current.draft);
+    } else {
+      useEditor.setState({ page: updated, draft: updated.document ? structuredClone(updated.document) : current.draft, dirty: false, lastMergeKey: null, lastMergeAt: 0 });
+    }
+    setQualityChecks(null);
     notify('ok', message);
-  }, [loadChecks, refreshPages]);
+    void refreshPages().catch(() => {});
+  }, [refreshPages]);
 
   const handlePublish = useCallback(async () => {
-    if (!page) return;
-    setBusy('publish');
+    if (!page || !canPublish || !qualityChecks?.ok || !page?.fullPath || !requireCleanPage(page)) return;
+    if (!begin('publish')) return;
     try {
       const response = await api.send<{ page: PageRecord; checks?: QualityChecks }>('publish', 'POST', {
         expectedVersion: page.version,
@@ -304,6 +352,7 @@ function AppShell() {
       await applyPage(response.page, `نسخهٔ ${response.page.version} منتشر شد.`);
       setPublishOpen(false);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setConflict(true);
       if (error instanceof ApiError && error.status === 422) {
         await loadChecks(page.id);
         notify('error', error.message);
@@ -311,29 +360,30 @@ function AppShell() {
         notify('error', error instanceof Error ? error.message : 'انتشار انجام نشد.');
       }
     } finally {
-      setBusy(null);
+      end();
     }
-  }, [api, applyPage, loadChecks, page]);
+  }, [api, applyPage, loadChecks, page, begin, end, requireCleanPage, conflict, recovery, canPublish, canRoute, can, qualityChecks]);
 
   const handleUnpublish = useCallback(async () => {
-    if (!page) return;
-    setBusy('publish');
+    if (!page || !can('pages.unpublish') || !requireCleanPage(page)) return;
+    if (!begin('publish')) return;
     try {
       const response = await api.send<{ page: PageRecord }>('unpublish', 'POST', {
         expectedVersion: page.version,
       }, page.id);
       await applyPage(response.page, 'انتشار صفحه لغو شد. بازدیدکنندگان دیگر این نسخه را نمی‌بینند.');
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setConflict(true);
       notify('error', error instanceof Error ? error.message : 'لغو انتشار انجام نشد.');
     } finally {
-      setBusy(null);
+      end();
     }
-  }, [api, applyPage, page]);
+  }, [api, applyPage, page, begin, end, requireCleanPage, conflict, recovery, canPublish, canRoute, can, qualityChecks]);
 
   // EA_UIUX_STAGE19_SAFE_ARCHIVE_V1
   const handleRestoreArchived = useCallback(async () => {
-    if (!page || page.status !== 'archived') return;
-    setBusy('publish');
+    if (!page || page.status !== 'archived' || !can('pages.archive') || !requireCleanPage(page)) return;
+    if (!begin('publish')) return;
     try {
       const response = await api.send<{ page: PageRecord }>('archive_restore', 'POST', {
         expectedVersion: page.version,
@@ -341,17 +391,18 @@ function AppShell() {
       load(response.page);
       setActivePage(response.page.id);
       setSectionId(response.page.document?.sections[0]?.id ?? null);
-      await refreshPages();
+      void refreshPages().catch(() => {});
       notify('ok', 'صفحه از بایگانی خارج شد و به پیش‌نویس برگشت. انتشار عمومی انجام نشده است.');
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setConflict(true);
       notify('error', error instanceof Error ? error.message : 'بازیابی صفحه از بایگانی انجام نشد.');
     } finally {
-      setBusy(null);
+      end();
     }
-  }, [api, load, page, refreshPages]);
+  }, [api, load, page, refreshPages, begin, end, requireCleanPage, conflict, recovery, canPublish, canRoute, can, qualityChecks]);
 
   const handleArchive = useCallback(async () => {
-    if (!page || page.status === 'archived') return;
+    if (!page || page.status === 'archived' || !can('pages.archive') || !requireCleanPage(page)) return;
     if (dirty) {
       notify('error', 'ابتدا تغییرات ذخیره‌نشده صفحه را ذخیره کنید.');
       return;
@@ -362,7 +413,7 @@ function AppShell() {
       notify('error', 'عنوان واردشده با عنوان صفحه برابر نیست؛ هیچ تغییری انجام نشد.');
       return;
     }
-    setBusy('publish');
+    if (!begin('publish')) return;
     try {
       const response = await api.send<{ page: PageRecord }>('archive', 'POST', {
         expectedVersion: page.version,
@@ -370,36 +421,38 @@ function AppShell() {
       await applyPage(response.page, 'صفحه آرشیو شد.');
       setPublishOpen(false);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setConflict(true);
       notify('error', error instanceof Error ? error.message : 'آرشیو کردن انجام نشد.');
     } finally {
-      setBusy(null);
+      end();
     }
-  }, [api, applyPage, dirty, page]);
+  }, [api, applyPage, dirty, page, begin, end, requireCleanPage, conflict, recovery, canPublish, canRoute, can, qualityChecks]);
 
   const handleRoute = useCallback(async (slug: string) => {
-    if (!page) return;
-    setBusy('publish');
+    if (!page || !canRoute || !requireCleanPage(page)) return;
+    if (!begin('publish')) return;
     try {
       const response = await api.send<{ page: PageRecord }>('route', 'PUT', {
         slug, expectedVersion: page.version,
       }, page.id);
       await applyPage(response.page, 'مسیر ذخیره شد.');
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setConflict(true);
       notify('error', error instanceof Error ? error.message : 'ذخیرهٔ مسیر ممکن نشد.');
     } finally {
-      setBusy(null);
+      end();
     }
-  }, [api, applyPage, page]);
+  }, [api, applyPage, page, begin, end, requireCleanPage, conflict, recovery, canPublish, canRoute, can, qualityChecks]);
 
   const handlePublicPath = useCallback(async (fullPath: string | null) => {
-    if (!page) return;
+    if (!page || !canRoute || !requireCleanPage(page)) return;
 
     if (dirty) {
       notify('error', 'ابتدا تغییرات محتوای صفحه را ذخیره کنید.');
       return;
     }
 
-    setBusy('publish');
+    if (!begin('publish')) return;
     try {
       const response = await api.send<{ page: PageRecord }>(
         'public_path',
@@ -413,6 +466,7 @@ function AppShell() {
 
       await applyPage(response.page, 'آدرس عمومی صفحه ذخیره شد.');
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setConflict(true);
       const message = error instanceof ApiError
         ? error.errors.fullPath ?? error.message
         : error instanceof Error
@@ -421,13 +475,13 @@ function AppShell() {
 
       notify('error', message);
     } finally {
-      setBusy(null);
+      end();
     }
-  }, [api, applyPage, dirty, page]);
+  }, [api, applyPage, dirty, page, begin, end, requireCleanPage, conflict, recovery, canPublish, canRoute, can, qualityChecks]);
 
   const handlePreviewLink = useCallback(async () => {
-    if (!page) return;
-    setBusy('publish');
+    if (!page || !requireCleanPage(page)) return;
+    if (!begin('publish')) return;
     try {
       const response = await api.send<{ url: string; expiresAt: string }>('preview-token', 'POST', {}, page.id);
       const absolute = new URL(response.url, window.location.href).toString();
@@ -435,11 +489,12 @@ function AppShell() {
       await navigator.clipboard?.writeText(absolute);
       notify('ok', `لینک پیش‌نمایش کپی شد. اعتبار آن تا ${response.expiresAt} است.`);
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setConflict(true);
       notify('error', error instanceof Error ? error.message : 'ساخت لینک پیش‌نمایش ممکن نشد.');
     } finally {
-      setBusy(null);
+      end();
     }
-  }, [api, page]);
+  }, [api, page, begin, end, requireCleanPage, conflict, recovery, canPublish, canRoute, can, qualityChecks]);
 
   const openPermissions = useCallback(async () => {
     try {
@@ -452,7 +507,7 @@ function AppShell() {
   }, [api]);
 
   const handleAssignRole = useCallback(async (userId: string, role: string) => {
-    setBusy('save');
+    if (!begin('save')) return;
     try {
       const response = await api.send<{ users: RoleUser[] }>('role', 'POST', { userId, role });
       setpermissionsData((current) => ({ ...current, users: response.users }));
@@ -460,39 +515,48 @@ function AppShell() {
     } catch (error) {
       notify('error', error instanceof Error ? error.message : 'به‌روزرسانی نقش ممکن نشد.');
     } finally {
-      setBusy(null);
+      end();
     }
-  }, [api]);
+  }, [api, begin, end]);
 
   const handleRestore = useCallback(
     async (revisionId: string) => {
-      if (!page) return;
-      setBusy('save');
+      if (!page || !can('pages.restore') || !requireCleanPage(page)) return;
+      if (!window.confirm('نسخه انتخاب‌شده به‌عنوان پیش‌نویس جدید بازیابی شود؟')) return;
+      if (!begin('publish')) return;
       try {
         const response = await api.send<{ page: PageRecord }>('restore', 'POST', {
           revisionId,
           expectedVersion: page.version,
         }, page.id);
+        if (useEditor.getState().dirty) {
+          await applyPage(response.page, 'نسخه بازیابی شد؛ ویرایش محلی شما همچنان ذخیره نشده است.');
+          setHistoryOpen(false);
+          return;
+        }
         load(response.page);
         setActivePage(response.page.id);
-        window.localStorage.removeItem(`ea-studio:backup:${response.page.id}`);
+        setSectionId(response.page.document?.sections[0]?.id ?? null);
+        clearDraftBackup(response.page.id);
+        setSavePaused(false); failedDraft.current = null; setValidation(null);
+        void refreshPages().catch(() => {});
         setConflict(false);
         setHistoryOpen(false);
         notify('ok', `نسخهٔ انتخاب‌شده به‌عنوان نسخهٔ جدید بازیابی شد (نسخهٔ صفحه ${response.page.version}).`);
       } catch (error) {
-        if (error instanceof ApiError && error.status === 409) setConflict(true);
+          if (error instanceof ApiError && error.status === 409) setConflict(true);
         notify('error', error instanceof Error ? error.message : 'بازیابی نسخه انجام نشد.');
       } finally {
-        setBusy(null);
+        end();
       }
     },
-    [api, load, page],
+    [api, load, page, begin, end, requireCleanPage, can, applyPage, refreshPages],
   );
 
   const handleRollback = useCallback(
     async (revisionId: string) => {
-      if (!page) return;
-      setBusy('publish');
+      if (!page || !can('pages.restore') || !requireCleanPage(page)) return;
+      if (!begin('publish')) return;
       try {
         const response = await api.send<{ page: PageRecord }>('rollback', 'POST', {
           revisionId,
@@ -501,17 +565,19 @@ function AppShell() {
         await applyPage(response.page, `بازگردانی شد: نسخهٔ ${revisionId.slice(0, 8)} اکنون منتشر است.`);
         setHistoryOpen(false);
       } catch (error) {
+        if (error instanceof ApiError && error.status === 409) setConflict(true);
         notify('error', error instanceof Error ? error.message : 'بازگردانی انجام نشد.');
       } finally {
-        setBusy(null);
+        end();
       }
     },
-    [api, applyPage, page],
+    [api, applyPage, page, begin, end, requireCleanPage, conflict, recovery, canPublish, canRoute, can, qualityChecks],
   );
 
   const handleCreate = useCallback(
     async (input: { title: string; locale: 'fa' | 'en'; fullPath: string }) => {
-      setBusy('create');
+      if (!can('pages.create') || useEditor.getState().dirty || recovery || conflict) { notify('error', 'ابتدا پیش‌نویس فعلی را تعیین تکلیف کنید.'); return; }
+      if (!begin('create')) return;
       try {
         const response = await api.send<{ page: PageRecord }>('pages', 'POST', {
           title: input.title,
@@ -519,10 +585,15 @@ function AppShell() {
           fullPath: input.fullPath || null,
         });
         setCreateOpen(false);
-        await refreshPages();
+        void refreshPages().catch(() => {});
+        if (useEditor.getState().dirty) {
+          notify('ok', 'پیش‌نویس جدید ساخته شد؛ برای حفظ ویرایش فعلی آن را از فهرست صفحات باز کنید.');
+          return;
+        }
         load(response.page);
         setActivePage(response.page.id);
         setSectionId(response.page.document?.sections[0]?.id ?? null);
+        setRecovery(null); setConflict(false); setValidation(null); setSavePaused(false); failedDraft.current = null;
         notify('ok', 'پیش‌نویس ساخته شد.');
       } catch (error) {
         const message = error instanceof ApiError && Object.keys(error.errors).length > 0
@@ -535,14 +606,14 @@ function AppShell() {
 
         notify('error', message);
       } finally {
-        setBusy(null);
+        end();
       }
     },
-    [api, load, refreshPages],
+    [api, load, refreshPages, begin, end, requireCleanPage, conflict, recovery, canPublish, canRoute, can, qualityChecks],
   );
 
   const handleMediaMeta = useCallback(async (id: string, alt: string, focalX: number, focalY: number) => {
-    setBusy('upload');
+    if (!begin('upload')) throw new Error('عملیات دیگری در حال انجام است؛ دوباره تلاش کنید.');
     try {
       await api.send('media', 'PUT', { alt, focalX, focalY }, id);
       const response = await api.get<{ items: MediaItem[] }>('media');
@@ -551,13 +622,13 @@ function AppShell() {
     } catch (error) {
       notify('error', error instanceof Error ? error.message : 'ذخیرهٔ اطلاعات تصویر ممکن نشد.');
     } finally {
-      setBusy(null);
+      end();
     }
-  }, [api]);
+  }, [api, begin, end]);
 
   const handleUpload = useCallback(
     async (file: File, alt: string) => {
-      setBusy('upload');
+      if (!begin('upload')) throw new Error('عملیات دیگری در حال انجام است؛ دوباره تلاش کنید.');
       try {
         await api.upload(file, alt);
         const response = await api.get<{ items: MediaItem[] }>('media');
@@ -571,35 +642,31 @@ function AppShell() {
         // Propagate to MediaLibraryWorkspace so failed uploads never look successful.
         throw error;
       } finally {
-        setBusy(null);
+        end();
       }
     },
-    [api],
+    [api, begin, end],
   );
 
   saveRef.current = handleSave;
 
   useEffect(() => {
-    if (!dirty || !page || !draft || !canEdit || busy !== null || conflict || recovery) return;
+    if (!dirty || !page || !draft || !canEdit || page.status === 'archived' || busy !== null || conflict || recovery || publishOpen || historyOpen || createOpen || templatesOpen || pagesBrowserOpen || savePaused || failedDraft.current === draft) return;
     const timer = window.setTimeout(() => void saveRef.current(true), 3000);
     return () => window.clearTimeout(timer);
-  }, [busy, canEdit, conflict, draft, dirty, page, recovery]);
+  }, [busy, canEdit, conflict, draft, dirty, page, recovery, publishOpen, historyOpen, createOpen, templatesOpen, pagesBrowserOpen, savePaused]);
 
   useEffect(() => {
     if (!dirty || !page || !draft) return;
-    try {
-      window.localStorage.setItem(`ea-studio:backup:${page.id}`, JSON.stringify({ document: draft, at: Date.now() }));
-    } catch {
-      // Storage can be unavailable; autosave still protects the draft server-side.
-    }
+    backupDraft(page, draft);
   }, [dirty, draft, page]);
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && busy !== 'save' && !recovery) return;
     const warn = (event: BeforeUnloadEvent): void => { event.preventDefault(); event.returnValue = ''; };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  }, [dirty, busy, recovery]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -610,7 +677,7 @@ function AppShell() {
         if (canEdit && !busy) void handleSave();
         return;
       }
-      if (typing || !canEdit) return;
+      if (typing || !editable || operationRef.current !== null || publishOpen || historyOpen || templatesOpen || createOpen || pagesBrowserOpen) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault();
         if (event.shiftKey) redo(); else undo();
@@ -622,12 +689,12 @@ function AppShell() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [busy, canEdit, handleSave, redo, undo]);
+  }, [busy, canEdit, editable, handleSave, redo, undo, publishOpen, historyOpen, templatesOpen, createOpen, pagesBrowserOpen]);
 
   const errorCount = validation ? Object.keys(validation.errors).length : 0;
 
   return (
-    <div dir="rtl" className="rounded-2xl bg-slate-50 p-3 text-right text-slate-900">
+    <div dir="rtl" data-ea-studio-shell="polish-v1" className="rounded-2xl bg-slate-50 p-3 text-right text-slate-900">
       {canManageUsers && roleActionRoot && createPortal(
         <button
           type="button"
@@ -638,7 +705,7 @@ function AppShell() {
         </button>,
         roleActionRoot
       )}
-      <nav aria-label="بخش‌های Page Studio" className="mb-3 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+      <nav data-ea-studio-nav="v1" aria-label="بخش‌های Page Studio" className="mb-3 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
         {([['pages', 'صفحه‌ها'], ['design', 'سیستم طراحی'], ['components', 'استودیوی کامپوننت']] as const).map(([id, label]) => (
           <button
             key={id}
@@ -663,6 +730,7 @@ function AppShell() {
               aria-label="جست‌وجو و انتخاب صفحه در حال ویرایش"
               aria-haspopup="dialog"
               aria-expanded={pagesBrowserOpen}
+              disabled={busy !== null}
               onClick={() => setPagesBrowserOpen(true)}
               className="flex w-full min-w-0 items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-right text-sm text-slate-800 transition-colors hover:border-indigo-400 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
             >
@@ -675,6 +743,8 @@ function AppShell() {
             dirty={dirty}
             saving={busy === 'save'}
             conflict={conflict}
+            paused={savePaused && dirty}
+            recovering={Boolean(recovery)}
           />
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(9rem,0.75fr)_minmax(20rem,1.5fr)_minmax(18rem,1.25fr)]">
@@ -684,8 +754,8 @@ function AppShell() {
               <span className="text-[11px] text-slate-500">واگرد و تکرار</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" aria-label="واگرد" title="واگرد (Ctrl/Cmd+Z)" disabled={!canEdit || past.length === 0} onClick={undo} className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400 disabled:opacity-40">↶</button>
-              <button type="button" aria-label="ازنو" title="ازنو (Ctrl/Cmd+Shift+Z)" disabled={!canEdit || future.length === 0} onClick={redo} className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400 disabled:opacity-40">↷</button>
+              <button type="button" aria-label="واگرد" title="واگرد (Ctrl/Cmd+Z)" disabled={!editable || busy !== null || past.length === 0} onClick={undo} className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400 disabled:opacity-40">↶</button>
+              <button type="button" aria-label="ازنو" title="ازنو (Ctrl/Cmd+Shift+Z)" disabled={!editable || busy !== null || future.length === 0} onClick={redo} className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400 disabled:opacity-40">↷</button>
             </div>
           </section>
           <section data-toolbar-item role="group" aria-label="مدیریت صفحه" className="min-w-0 border border-slate-200 rounded-xl bg-slate-50/60 p-3">
@@ -694,10 +764,10 @@ function AppShell() {
               <span className="text-[11px] text-slate-500">ساخت، محتوا و نسخه‌ها</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button title="نمایش قالب‌های آماده برای ساخت یا طراحی صفحه" type="button" onClick={() => setTemplatesOpen(true)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400">قالب‌ها</button>
-              <button title="ایجاد یک صفحه جدید در Page Studio" type="button" onClick={() => { setCreationSource(null); setCreateOpen(true); }} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400">صفحه جدید</button>
+              <button title="نمایش قالب‌های آماده برای ساخت یا طراحی صفحه" type="button" disabled={busy !== null || dirty || Boolean(recovery) || conflict || !can('pages.create')} onClick={() => setTemplatesOpen(true)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400">قالب‌ها</button>
+              <button title="ایجاد یک صفحه جدید در Page Studio" type="button" disabled={busy !== null || dirty || Boolean(recovery) || conflict || !can('pages.create')} onClick={() => { setCreationSource(null); setCreateOpen(true); }} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400">صفحه جدید</button>
               <button title="بازکردن کتابخانه تصاویر و رسانه‌ها" type="button" onClick={() => setMediaOpen(true)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400">تصاویر</button>
-              <button title="مشاهده نسخه‌های قبلی صفحه" type="button" disabled={!page} onClick={() => setHistoryOpen(true)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400 disabled:opacity-40">نسخه‌ها</button>
+              <button title="مشاهده نسخه‌های قبلی صفحه" type="button" disabled={!page || busy !== null} onClick={() => setHistoryOpen(true)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400 disabled:opacity-40">نسخه‌ها</button>
             </div>
           </section>
           <section data-toolbar-item role="group" aria-label="بررسی و انتشار" className="min-w-0 border border-slate-200 rounded-xl bg-slate-50/60 p-3">
@@ -707,8 +777,8 @@ function AppShell() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button title="بررسی ظاهر صفحه بدون انتشار در سایت عمومی" type="button" disabled={!draft} onClick={() => setPreview(true)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-400 disabled:opacity-40">پیش‌نمایش</button>
-              <button title="ذخیره پیش‌نویس؛ صفحه عمومی تا زمان انتشار تغییر نمی‌کند" type="button" disabled={!canEdit || !draft || busy !== null} onClick={() => void handleSave()} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">
-                          {busy === 'save' ? 'در حال ذخیره…' : dirty ? 'ذخیرهٔ تغییرات' : 'ذخیره شد'}
+              <button title="ذخیره پیش‌نویس؛ صفحه عمومی تا زمان انتشار تغییر نمی‌کند" type="button" disabled={!editable || !draft || !dirty || busy !== null || conflict} onClick={() => void handleSave()} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">
+                          {busy === 'save' ? 'در حال ذخیره…' : dirty ? (savePaused ? 'تلاش مجدد برای ذخیره' : 'ذخیرهٔ تغییرات') : 'ذخیره شد'}
                         </button>
               <button title="بازکردن تنظیمات انتشار صفحه در سایت عمومی" type="button" disabled={!page || busy !== null} onClick={openPublishing} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">انتشار…</button>
             </div>
@@ -729,14 +799,24 @@ function AppShell() {
 
       {conflict && (
         <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-          <span className="font-semibold">تضاد:</span>این صفحه جای دیگری ذخیره شده است. پیش از ادامه، آخرین نسخه را بارگذاری کنید.<button type="button" className="rounded bg-red-700 px-2 py-1 font-semibold text-white" onClick={() => activePage && void openPage(activePage)}>بارگذاری آخرین نسخه</button>
+          <span className="font-semibold">تضاد:</span>این صفحه جای دیگری ذخیره شده است. پیش از ادامه، آخرین نسخه را بارگذاری کنید.<button type="button" className="rounded bg-red-700 px-2 py-1 font-semibold text-white" disabled={busy !== null} onClick={() => activePage && void openPage(activePage)}>بارگذاری آخرین نسخه</button>
         </div>
       )}
       {recovery && (
         <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-          <span className="font-semibold">ویرایش بازیابی‌شده:</span> یک نسخهٔ محلی ذخیره‌نشده از {new Date(recovery.at).toLocaleTimeString()} با پیش‌نویس سرور تفاوت دارد.
-          <button type="button" className="rounded bg-amber-700 px-2 py-1 font-semibold text-white" onClick={() => { useEditor.setState({ draft: recovery.document, dirty: true }); setRecovery(null); }}>بازیابی</button>
-          <button type="button" className="rounded border border-amber-300 px-2 py-1 font-semibold" onClick={() => { if (page) window.localStorage.removeItem(`ea-studio:backup:${page.id}`); setRecovery(null); }}>دور انداختن</button>
+          <span className="font-semibold">پیش‌نویس محلی:</span> یک نسخهٔ ذخیره‌نشده از {new Date(recovery.at).toLocaleString('fa-IR')} پیدا شد.
+          {recovery.baseVersion !== page?.version && <span>نسخه سرور ممکن است جدیدتر باشد؛ بازیابی جایگزین پیش‌نویس فعلی می‌شود.</span>}
+          <button type="button" disabled={busy !== null || !canEdit || page?.status === 'archived'} className="rounded bg-amber-700 px-2 py-1 font-semibold text-white" onClick={() => {
+            if (!page || recovery.pageId !== page.id || operationRef.current !== null) return;
+            if (recovery.baseVersion !== page.version && !window.confirm('نسخه محلی ممکن است قدیمی‌تر باشد. آن را به‌عنوان پیش‌نویس ویرایشی بازیابی می‌کنید؟')) return;
+            useEditor.setState({ draft: recovery.document, dirty: true, selected: null, activeSection: recovery.document.sections[0]?.id ?? null, past: draft ? [draft] : [], future: [], lastMergeKey: null, lastMergeAt: 0 });
+            setSectionId(recovery.document.sections[0]?.id ?? null);
+            failedDraft.current = recovery.document;
+            setSavePaused(true);
+            setRecovery(null);
+            notify('info', 'نسخه محلی بازیابی شد. قبل از ذخیره دستی، آن را بررسی کنید.');
+          }}>بازیابی</button>
+          <button type="button" disabled={busy !== null} className="rounded border border-amber-300 px-2 py-1 font-semibold" onClick={() => { if (page && recovery.pageId === page.id && window.confirm('نسخه محلی ذخیره‌نشده حذف شود؟')) { clearDraftBackup(page.id); setRecovery(null); } }}>دور انداختن</button>
         </div>
       )}
       <div ref={statusRef} data-testid="studio-status" data-ea-status-feedback="v2" className="mb-2 min-h-6">
@@ -790,67 +870,93 @@ function AppShell() {
         <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <h2 className="text-base font-semibold">صفحه‌ای انتخاب نشده است</h2>
           <p className="mt-1 text-sm text-slate-500">یک صفحهٔ موجود را از بالا انتخاب کنید یا برای شروع، پیش‌نویس بسازید.</p>
-          <button type="button" onClick={() => { setCreationSource(null); setCreateOpen(true); }} className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">ساخت صفحه</button>
+          <button type="button" disabled={busy !== null || dirty || Boolean(recovery) || conflict || !can('pages.create')} onClick={() => { setCreationSource(null); setCreateOpen(true); }} className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">ساخت صفحه</button>
         </div>
       )}
 
       {draft && (
-        <div className="grid gap-3 lg:grid-cols-[16rem_minmax(0,1fr)_22.5rem]">
-          <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-3 lg:max-h-[70vh]">
-            <div role="tablist" aria-label="پنل چپ" className="mb-2 flex gap-1 rounded-lg bg-slate-100 p-1">
+        <div data-ea-workspace-shell="v1">
+          <div data-ea-workspace-toolbar="v1">
+            <div className="min-w-0">
+              <h2 className="ea-workspace-title">فضای ویرایش صفحه</h2>
+              <p className="ea-workspace-meta">{draft.sections.length.toLocaleString('fa-IR')} بخش · {draft.sections.reduce((sum, section) => sum + section.components.length, 0).toLocaleString('fa-IR')} بلوک</p>
+            </div>
+            <div className="ea-workspace-actions">
+              <div role="group" aria-label="دستگاه بوم و پیش‌نمایش" className="ea-workspace-devices">
+                {(['desktop', 'tablet', 'mobile'] as const).map(item => (
+                  <button key={item} type="button" aria-pressed={device === item} onClick={() => setDevice(item)} title={`بررسی نمایش در ${deviceLabel(item)}`}>{deviceLabel(item)}</button>
+                ))}
+              </div>
+              <button type="button" className="ea-workspace-focus" aria-pressed={canvasFocus} onClick={() => { setCanvasFocus(value => !value); setLibraryGalleryOpen(false); }}>
+                {canvasFocus ? 'نمایش پنل‌ها' : 'تمرکز روی بوم'}
+              </button>
+            </div>
+          </div>
+          <div data-ea-workspace-grid="v1" data-focus={canvasFocus ? 'true' : 'false'}>
+          <div data-ea-workspace-pane="library" className="flex flex-col rounded-xl border border-slate-200 bg-white p-3">
+            <div role="tablist" aria-label="کتابخانه و لایه‌ها" className="mb-2 flex gap-1 rounded-lg bg-slate-100 p-1">
               {([['blocks', 'بلوک‌ها'], ['layers', 'لایه‌ها']] as const).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
                   role="tab"
                   aria-selected={leftTab === id}
-                  onClick={() => setLeftTab(id)}
+                  onClick={() => { setLeftTab(id); setLibraryGalleryOpen(false); }}
                   className={`flex-1 rounded-md px-2 py-1.5 text-xs font-semibold ${leftTab === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <div className="min-h-0 flex-1">
+            <div data-ea-library-content="v1" className="min-h-0 flex-1">
               {leftTab === 'blocks' ? (
-                <Library components={registry} canEdit={canEdit} onAdd={(definition) => useEditor.getState().addComponent(definition, sectionId ?? undefined)} />
+                <Library components={registry} canEdit={editable && draft.sections.length > 0} galleryOpen={libraryGalleryOpen} onGalleryOpenChange={setLibraryGalleryOpen} onAdd={(definition) => {
+                  const editor = useEditor.getState();
+                  if (!editable || !editor.draft?.sections.length) return;
+                  const target = activeSection?.id ?? sectionId;
+                  if (target && !editor.draft.sections.some(section => section.id === target)) { notify('error', 'بخش مقصد دیگر وجود ندارد؛ یک بخش را انتخاب کنید.'); return; }
+                  editor.addComponent(definition, target ?? undefined);
+                }} />
               ) : (
                 <LayersPanel
                   document={draft}
                   definitions={definitions}
                   selected={selected}
-                  activeSection={sectionId}
-                  canEdit={canEdit}
+                  activeSection={activeSection?.id ?? null}
+                  canEdit={editable}
                   onSelectComponent={(id, idSection) => { select(id); setSectionId(idSection); }}
                   onSelectSection={(id) => { setSectionId(id); select(null); }}
                 />
               )}
             </div>
           </div>
-          <div className="lg:max-h-[70vh] lg:overflow-y-auto lg:pl-1">
+          <div data-ea-workspace-pane="canvas">
             <Canvas
               document={draft}
               definitions={definitions}
-              canEdit={canEdit}
+              canEdit={editable}
               device={device}
+              activeSectionId={activeSection?.id ?? null}
+              onInspectComponent={(id, owner) => { setSectionId(owner); select(id); }}
               media={media}
               onUpload={handleUpload}
               busy={busy !== null}
-              onAddComponent={(id) => { setSectionId(id); select(null); }}
-              onInspectSection={(section) => { setSectionId(section.id); select(null); }}
+              onAddComponent={(id) => { if (!editable) return; setCanvasFocus(false); setSectionId(id); select(null); setLeftTab('blocks'); setLibraryGalleryOpen(true); }}
+              onInspectSection={(section) => { setCanvasFocus(false); setSectionId(section.id); select(null); }}
             />
           </div>
-          <div className="ea-inspector-pane rounded-xl border border-slate-200 bg-white lg:h-[74vh]">
+          <div data-ea-workspace-pane="inspector" className="ea-inspector-pane rounded-xl border border-slate-200 bg-white">
             <Inspector
               api={api}
               document={draft}
               definitions={definitions}
               section={activeSection}
-              canEdit={canEdit}
+              canEdit={editable}
               media={media}
               onUpload={handleUpload}
               onDeleteSection={(id) => { useEditor.getState().removeSection(id); setSectionId(null); }}
             />
+          </div>
           </div>
         </div>
       )}
@@ -893,8 +999,9 @@ function AppShell() {
         <PublishingDialog
           open={publishOpen}
           onOpenChange={setPublishOpen}
-          busy={busy === 'publish'}
-          dirty={dirty || busy === 'save'}
+          busy={busy !== null}
+          dirty={dirty || Boolean(recovery) || conflict}
+          canUnpublish={can('pages.unpublish')}
           title={draft?.title ?? page.title}
           status={page.status}
           slug={page.slug}
@@ -934,7 +1041,8 @@ function AppShell() {
             setPagesBrowserOpen(false);
             return;
           }
-          if (dirty && !window.confirm('تغییرات ذخیره‌نشده دور انداخته شود؟')) return;
+          if (operationRef.current !== null) return;
+          if (useEditor.getState().dirty && !window.confirm('صفحه دیگری باز شود؟ تغییرات ذخیره‌نشده در نسخه محلی همین صفحه نگهداری می‌شوند.')) return;
           // Keep the existing selector consistent if a page is older than its first 30 entries.
           setPages((current) => current.some((item) => item.id === selectedPage.id)
             ? current : [selectedPage, ...current]);
@@ -945,10 +1053,25 @@ function AppShell() {
       <TemplatesDialog
         open={templatesOpen}
         onOpenChange={setTemplatesOpen}
+        canCreate={can('pages.create') && !dirty && !recovery && !conflict && busy === null}
+        onStartCreate={() => !useEditor.getState().dirty && !recovery && !conflict && begin('create')}
+        onFinishCreate={end}
         api={api}
         onCreated={(created) => {
+          if (useEditor.getState().dirty || operationRef.current !== 'create') {
+            void refreshPages().catch(() => {});
+            notify('ok', 'صفحه جدید ساخته شد؛ برای حفظ پیش‌نویس فعلی، آن را از فهرست صفحات باز کنید.');
+            return;
+          }
           load(created);
           setActivePage(created.id);
+          setSectionId(created.document?.sections[0]?.id ?? null);
+          setRecovery(readDraftBackup(created));
+          setConflict(false);
+          setValidation(null);
+          setSavePaused(false);
+          failedDraft.current = null;
+          void refreshPages().catch(() => {});
           notify('ok', 'صفحه از قالب ساخته شد.');
         }}
       />
@@ -960,8 +1083,9 @@ function AppShell() {
           page={page}
           current={draft}
           busy={busy !== null}
+          canRestore={can('pages.restore') && !dirty && !conflict && !recovery}
           onRestore={handleRestore}
-          onRollback={handleRollback}
+          onRollback={can('pages.restore') ? handleRollback : undefined}
         />
       )}
       {preview && draft && <Preview api={api} document={draft} initialWidth={device} onClose={() => setPreview(false)} />}

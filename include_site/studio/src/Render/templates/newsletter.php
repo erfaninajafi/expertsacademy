@@ -16,10 +16,10 @@ $uid = 'news-' . $ctx['uid'];
         <?= \ExpertsAcademy\Studio\Forms\FormSupport::hidden('newsletter', (string) ($ctx['locale'] ?? 'fa')) ?>
         <?= \ExpertsAcademy\Studio\Forms\FormSupport::status('newsletter', (string) ($ctx['locale'] ?? 'fa')) ?>
         <?= \ExpertsAcademy\Studio\Forms\FormSupport::previewNotice((string) ($ctx['locale'] ?? 'fa')) ?>
-        <label class="sr-only" for="<?= $e($uid) ?>-email">Email address</label>
+        <label class="cms-form-email-label" for="<?= $e($uid) ?>-email"><span><?= ($ctx['locale'] ?? 'fa') === 'fa' ? 'نشانی ایمیل' : 'Email address' ?> <span class="cms-form-required" aria-hidden="true">*</span></span></label>
         <input id="<?= $e($uid) ?>-email" name="email" type="email" autocomplete="email" required placeholder="<?= $e($p['placeholder'] ?? 'you@example.com') ?>">
         <?= \ExpertsAcademy\Studio\Forms\FormSupport::consent((string) ($ctx['locale'] ?? 'fa')) ?>
-        <button class="cms-button cms-button--primary" type="submit" <?= \ExpertsAcademy\Studio\Forms\FormSupport::isPreview() ? 'disabled title="Preview mode"' : '' ?>><?= $e($p['submitLabel'] ?? 'Subscribe') ?></button>
+        <button class="cms-button cms-button--primary" type="submit" <?= \ExpertsAcademy\Studio\Forms\FormSupport::isPreview() ? 'disabled title="Preview mode"' : '' ?>><?= $e($p['submitLabel'] ?? (($ctx['locale'] ?? 'fa') === 'fa' ? 'عضویت' : 'Subscribe')) ?></button>
     </form>
     <?php if (!empty($p['note'])): ?><p class="cms-news__note"><?= $e($p['note']) ?></p><?php endif; ?>
 </div>

@@ -10,9 +10,12 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   api: ApiClient;
   onCreated: (page: PageRecord) => void;
+  canCreate: boolean;
+  onStartCreate: () => boolean;
+  onFinishCreate: () => void;
 }
 
-export function TemplatesDialog({ open, onOpenChange, api, onCreated }: Props) {
+export function TemplatesDialog({ open, onOpenChange, api, onCreated, canCreate, onStartCreate, onFinishCreate }: Props) {
   const [items, setItems] = useState<TemplateSummary[]>([]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
@@ -92,7 +95,7 @@ export function TemplatesDialog({ open, onOpenChange, api, onCreated }: Props) {
   };
 
   const create = async (): Promise<void> => {
-    if (!detail || detail.id !== selectedId || title.trim() === '') return;
+    if (!canCreate || busy || !detail || detail.id !== selectedId || title.trim() === '' || !onStartCreate()) return;
     setBusy(true);
     setError(null);
     try {
@@ -109,6 +112,7 @@ export function TemplatesDialog({ open, onOpenChange, api, onCreated }: Props) {
       setError(reason instanceof Error ? reason.message : 'ساخت صفحه انجام نشد.');
     } finally {
       setBusy(false);
+      onFinishCreate();
     }
   };
 
@@ -116,12 +120,12 @@ export function TemplatesDialog({ open, onOpenChange, api, onCreated }: Props) {
     <>
       <Modal
         open={open}
-        onOpenChange={onOpenChange}
+        onOpenChange={(value) => { if (!busy) onOpenChange(value); }}
         title="کتابخانهٔ قالب‌ها"
         description="قالب را بررسی کنید و از آن یک پیش‌نویس مستقل بسازید. محتوای قالب به‌صورت خودکار ترجمه نمی‌شود؛ تغییرات بعدی قالب نیز روی صفحهٔ ساخته‌شده اثری ندارد."
         wide
         footer={
-          <button type="button" className="rounded-lg px-3 py-2 text-sm text-slate-600" onClick={() => onOpenChange(false)}>بستن</button>
+          <button type="button" className="rounded-lg px-3 py-2 text-sm text-slate-600" disabled={busy} onClick={() => onOpenChange(false)}>بستن</button>
         }
       >
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_18rem]">
@@ -263,7 +267,7 @@ export function TemplatesDialog({ open, onOpenChange, api, onCreated }: Props) {
                 <p className="text-[11px] leading-5 text-slate-500">صفحه به‌صورت پیش‌نویس ساخته می‌شود. آدرس عمومی اختیاری است؛ برای انتشار نیازی به کد CMS ندارید. محتوای قالب خودکار ترجمه نمی‌شود.</p>
                 <button
                   type="button"
-                  disabled={busy || loading || title.trim() === '' || detail.id !== selectedId}
+                  disabled={!canCreate || busy || loading || title.trim() === '' || detail.id !== selectedId}
                   onClick={() => void create()}
                   className="mt-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
                 >

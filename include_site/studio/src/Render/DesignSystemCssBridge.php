@@ -25,13 +25,14 @@ final class DesignSystemCssBridge
         $motion = is_array($tokens['motion'] ?? null) ? $tokens['motion'] : [];
         $settings = is_array($document['settings'] ?? null) ? $document['settings'] : [];
 
-        $fontEnum = (string) ($typo['rtl'] ?? 'system');
-        $font = match ($fontEnum) {
+        $fontFor = static fn(mixed $value): string => match ($value) {
             'editorial' => 'Georgia, Tahoma, serif',
             'academy' => 'Vazirmatn, Tahoma, Arial, sans-serif',
             'manrope' => 'Manrope, Tahoma, Arial, sans-serif',
             default => 'Tahoma, Arial, system-ui, sans-serif',
         };
+        $rtlFont = $fontFor($typo['rtl'] ?? 'system');
+        $latinFont = $fontFor($typo['latin'] ?? 'system');
         $base = self::num($typo['base'] ?? null, 17, 12, 24);
         $display = self::num($typo['display'] ?? null, 72, 32, 110);
         $heading = self::num($typo['heading'] ?? null, 40, 20, 72);
@@ -46,6 +47,7 @@ final class DesignSystemCssBridge
         // An explicitly customized per-page width wins; the default 1280 does not mask global design changes.
         $container = ($pageContainer !== 1280) ? $pageContainer : $globalContainer;
         $reading = self::num($layout['reading'] ?? null, 680, 420, 980);
+        $unit = self::num($spacing['unit'] ?? null, 8, 2, 16);
         $section = self::num($spacing['section'] ?? null, 72, 20, 170);
         $gap = self::num($spacing['gap'] ?? null, 24, 4, 70);
         $cardPad = self::num($spacing['card'] ?? null, 28, 8, 70);
@@ -57,7 +59,7 @@ final class DesignSystemCssBridge
         $buttonWeight = self::num($button['weight'] ?? null, 600, 400, 900);
         $buttonRadius = match ((string) ($button['radius'] ?? 'medium')) {
             'small' => $rSmall, 'large' => $rLarge, 'xl' => min(64, $rLarge + 12),
-            'قرصی' => 999, default => $rMed,
+            'pill', 'قرصی' => self::num($radius['pill'] ?? null, 999, 0, 999), default => $rMed,
         };
         $shadow = match ((string) ($tokens['shadow'] ?? 'soft')) {
             'none' => 'none',
@@ -90,29 +92,38 @@ final class DesignSystemCssBridge
             $duration = self::num($motion['duration'] ?? null, 500, 100, 2000);
             $distance = self::num($motion['spacing'] ?? null, 20, 0, 80);
             $ease = (($motion['easing'] ?? 'calm') === 'snappy') ? 'cubic-bezier(.16,.88,.25,1)' : 'ease-out';
-            $motionCss = '.cms-page .cms-component{animation:ea-ds-reveal ' . $duration . 'ms ' . $ease . ' both;--ea-ds-distance:' . $distance . 'px;}'
+            $motionCss = '.cms-page .cms-component:not([data-cms-motion]):not(.cms-cookie-consent){animation:ea-ds-reveal ' . $duration . 'ms ' . $ease . ' both;--ea-ds-distance:' . $distance . 'px;}'
                 . '@keyframes ea-ds-reveal{from{opacity:0;transform:translateY(var(--ea-ds-distance,20px));}to{opacity:1;transform:none;}}'
                 . '@media (prefers-reduced-motion:reduce){.cms-page .cms-component{animation:none!important;}}';
             if (($motion['preset'] ?? '') === 'stagger') {
-                $motionCss .= '.cms-page .cms-grid>.cms-component:nth-child(2){animation-delay:80ms;}'
-                    . '.cms-page .cms-grid>.cms-component:nth-child(3){animation-delay:160ms;}'
-                    . '.cms-page .cms-grid>.cms-component:nth-child(4){animation-delay:240ms;}';
+                $motionCss .= '.cms-page .cms-grid>.cms-component:not([data-cms-motion]):not(.cms-cookie-consent):nth-child(2){animation-delay:80ms;}'
+                    . '.cms-page .cms-grid>.cms-component:not([data-cms-motion]):not(.cms-cookie-consent):nth-child(3){animation-delay:160ms;}'
+                    . '.cms-page .cms-grid>.cms-component:not([data-cms-motion]):not(.cms-cookie-consent):nth-child(4){animation-delay:240ms;}';
             }
         }
-        return '/* EA_DESIGN_SYSTEM_BRIDGE_V1 */'
-            . '.cms-page{font-family:' . $font . ';font-size:' . $base . 'px;line-height:' . $lineHeight . ';'
+        return '/* EA_DESIGN_SYSTEM_BRIDGE_V2 */'
+            . '.cms-page{--ea-ds-font:' . $rtlFont . ';--cms-font-body:var(--ea-ds-font);--cms-font-display-family:var(--ea-ds-font);'
+            . 'font-family:var(--ea-ds-font);--cms-font-base:' . $base . 'px;--cms-line-height:' . $lineHeight . ';'
+            . 'font-size:var(--cms-font-base);line-height:var(--cms-line-height);'
+            . '--cms-font-display:' . $display . 'px;--cms-font-heading:' . $heading . 'px;'
             . '--cms-page-container:' . $container . 'px;--cms-reading:' . $reading . 'px;'
-            . '--cms-section-pad:' . $section . 'px;--cms-space-gap:' . $gap . 'px;'
-            . '--cms-space-card:' . $cardPad . 'px;--cms-radius-small:' . $rSmall . 'px;'
+            . '--ea-ds-section-pad:' . $section . 'px;--ea-ds-section-gap:' . $gap . 'px;'
+            . '--cms-section-pad:var(--ea-ds-section-pad);--cms-section-gap:var(--ea-ds-section-gap);--cms-space-gap:' . $gap . 'px;'
+            . '--ea-ds-spacing-unit:' . $unit . 'px;--cms-space-card:' . $cardPad . 'px;--cms-radius-small:' . $rSmall . 'px;'
             . '--cms-radius-medium:' . $rMed . 'px;--cms-radius-large:' . $rLarge . 'px;'
+            . '--cms-button-height:' . $buttonHeight . 'px;--cms-button-radius:' . $buttonRadius . 'px;'
             . '--cms-shadow:' . $shadow . ';--cms-shadow-md:' . $shadow . ';--cms-shadow-lg:' . $shadowLg . ';}'
-            . '.cms-page .cms-display{font-family:' . $font . ';font-size:clamp(2rem,5vw,' . $display . 'px);}'
-            . '.cms-page .cms-heading{font-family:' . $font . ';font-size:clamp(1.5rem,3vw,' . $heading . 'px);}'
-            . '.cms-page .cms-richtext :is(h2,h3,h4),.cms-page .cms-quote__text,.cms-page .cms-stats__value{font-family:' . $font . ';}'
-            . '.cms-page .cms-button{height:auto;min-height:' . $buttonHeight . 'px;padding-inline:' . $buttonPad . 'px;'
-            . 'border-radius:' . $buttonRadius . 'px;font-weight:' . $buttonWeight . ';}'
+            . '.cms-page[dir=ltr]{--ea-ds-font:' . $latinFont . ';}'
+            . '.cms-page .cms-display{font-family:var(--ea-ds-font);font-size:clamp(min(2rem,var(--cms-font-display)),5vw,var(--cms-font-display));}'
+            . '.cms-page .cms-heading{font-family:var(--ea-ds-font);font-size:clamp(min(1.5rem,var(--cms-font-heading)),3vw,var(--cms-font-heading));}'
+            . '.cms-page[dir=rtl] :is(.cms-display,.cms-heading,.cms-eyebrow){letter-spacing:normal;}'
+            . '.cms-page .cms-richtext :is(h2,h3,h4),.cms-page .cms-quote__text,.cms-page .cms-stats__value{font-family:var(--ea-ds-font);}'
+            . '.cms-page :where(.cms-actions){gap:calc(var(--ea-ds-spacing-unit)*1.5);}'
+            . '.cms-page .cms-button{height:auto;min-height:var(--cms-button-height);padding-inline:' . $buttonPad . 'px;'
+            . 'border-radius:var(--cms-button-radius);font-weight:' . $buttonWeight . ';}'
             . ($buttonStyle === 'outline'
                 ? '.cms-page .cms-button--primary{background:transparent;color:var(--cms-brand);border-color:var(--cms-brand);}'
+                  . '.cms-page :where(.cms-cta--band,.cms-landing--overlay,.cms-hcin--overlay) .cms-button--primary{color:inherit;border-color:currentColor;}'
                 : '')
             . $backgroundCss . $motionCss;
     }

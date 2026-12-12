@@ -87,3 +87,28 @@
 @media (prefers-reduced-motion:reduce) {
   .ea-inspector-root *, .ea-inspector-root *::before, .ea-inspector-root *::after { transition:none !important; }
 }
+
+/* EA-STUDIO-INSPECTOR-V2: preserve full titles and usable controls in narrow panels. */
+.ea-inspector-root { container:ea-inspector / inline-size; min-width:0; }
+.ea-inspector-fixed-header { padding:12px; min-width:0; }
+.ea-inspector-topline { flex-wrap:wrap; gap:7px; }
+.ea-inspector-logo { flex:none; }
+.ea-inspector-caption { color:#64748b; }
+.ea-inspector-context { margin-top:10px; padding:9px 10px; }
+.ea-inspector-context-title,.ea-inspector-breadcrumb { white-space:normal; overflow-wrap:anywhere; text-overflow:clip; }
+.ea-inspector-tab { min-width:0; padding:7px 3px; white-space:normal; overflow-wrap:anywhere; }
+.ea-inspector-tabs { margin-top:10px; }
+.ea-inspector-scroll { padding:10px 10px 20px; min-width:0; }
+.ea-inspector-scroll :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { min-width:0; box-sizing:border-box; }
+.ea-inspector-scroll label { min-width:0; overflow-wrap:anywhere; }
+.ea-inspector-parameter-search { display:grid; gap:4px; min-width:0; }
+.ea-inspector-search-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px; color:#475569; font-size:12px; }
+.ea-inspector-parameter-search input { width:100%; min-width:0; }
+@container ea-inspector (max-width:290px) {
+  .ea-inspector-scroll .grid-cols-3 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ea-inspector-scroll .ea-inspector-group-content { padding:10px; }
+}
+@container ea-inspector (max-width:230px) {
+  .ea-inspector-scroll :is(.grid-cols-2,.grid-cols-3) { grid-template-columns:minmax(0,1fr); }
+  .ea-inspector-fixed-header { padding:9px; }
+}

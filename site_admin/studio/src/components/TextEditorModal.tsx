@@ -308,9 +308,9 @@ function RichTextArea({ initialValue, onChange, media, onUpload }: {
           <div className="ea-docs-size" role="group" aria-label="اندازه متن">
             <button type="button" aria-label="کاهش اندازه فونت" title="کاهش اندازه فونت"
               onMouseDown={(event) => event.preventDefault()} onClick={() => fontPt(fontSize - 1)}>−</button>
-            <select aria-label="اندازه فونت" title="اندازه فونت" value={EA_SIZES.includes(fontSize) ? String(fontSize) : 'custom'}
+            <select aria-label="اندازه فونت" title="اندازه فونت" value={String(fontSize)}
               onChange={(event) => fontPt(Number(event.target.value))}>
-              {!EA_SIZES.includes(fontSize) && <option value="custom">{fontSize}</option>}
+              {!EA_SIZES.includes(fontSize) && <option value={fontSize}>{fontSize}</option>}
               {EA_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
             </select>
             <button type="button" aria-label="افزایش اندازه فونت" title="افزایش اندازه فونت"
@@ -343,10 +343,8 @@ function RichTextArea({ initialValue, onChange, media, onUpload }: {
           <span className="ea-docs-divider" aria-hidden="true" />
           <div className="ea-docs-group" role="group" aria-label="لینک و تصویر">
             <EaDocTool icon="link" label="لینک" shortcut="Ctrl+K" active={linkOpen || editor.isActive('link')} onClick={openLinkEditor} />
-            <EaDocTool icon="image" label="افزودن تصویر با نشانی URL" active={imageOpen}
+            <EaDocTool icon="image" label="افزودن تصویر از لینک یا کتابخانه" active={imageOpen}
               onClick={() => { setLinkOpen(false); setImageError(''); setImageOpen(true); }} />
-            <EaDocTool icon="comment" label="نظر: نیازمند سامانه ذخیره و مدیریت نظرات" disabled
-              onClick={() => { /* Comments need private annotation storage. */ }} />
           </div>
         </div>
         <div className="ea-docs-toolbar__row ea-docs-toolbar__row--secondary">
@@ -379,7 +377,7 @@ function RichTextArea({ initialValue, onChange, media, onUpload }: {
             {(['rtl', 'ltr', 'auto'] as const).map((direction) => (
               <button type="button" key={direction} onMouseDown={(event) => event.preventDefault()}
                 className={String(block.dir ?? 'auto') === direction ? 'is-active' : ''}
-                aria-pressed={String(block.dir ?? 'auto') === direction} title={`جهت نوشتار ${direction}`}
+                aria-pressed={String(block.dir ?? 'auto') === direction} title={direction === 'rtl' ? 'راست به چپ' : direction === 'ltr' ? 'چپ به راست' : 'جهت خودکار'}
                 onClick={() => blockAttribute('dir', direction)}>{direction === 'auto' ? 'خودکار' : direction.toUpperCase()}</button>
             ))}
           </div>
@@ -413,7 +411,7 @@ function RichTextArea({ initialValue, onChange, media, onUpload }: {
         <input aria-label="متن جایگزین تصویر" value={imageAlt} maxLength={300}
           placeholder="توضیح تصویر (alt)" onChange={(event) => setImageAlt(event.target.value)} />
         <button type="button" onClick={insertImage}>درج با لینک</button>
-        <button type="button" onClick={() => setGalleryOpen(true)}>انتخاب از رسانه‌های سایت</button>
+        <button type="button" disabled={!media && !onUpload} onClick={() => setGalleryOpen(true)}>انتخاب از رسانه‌های سایت</button>
         <button type="button" onClick={() => setImageOpen(false)}>بستن</button>
         {imageError && <p className="ea-docs-error" role="alert">{imageError}</p>}
       </div>}
@@ -487,7 +485,7 @@ export function TextEditorModal({ open, onOpenChange, title, value, kind, maxLen
           </div>
         )}
         <div className="ea-document-editor__status" aria-live="polite">
-          <span>{Array.from(draft.replace(/<[^>]*>/g, ' ')).length.toLocaleString('fa-IR')} نویسهٔ نمایشی</span>
+          <span>{Array.from(kind === 'richtext' ? draft.replace(/<[^>]*>/g, ' ') : draft).length.toLocaleString('fa-IR')} نویسهٔ نمایشی</span>
           <span className={overLimit ? 'ea-document-editor__overflow' : ''}>
             {Array.from(draft).length.toLocaleString('fa-IR')} از {maxLength.toLocaleString('fa-IR')} نویسهٔ مجاز
           </span>

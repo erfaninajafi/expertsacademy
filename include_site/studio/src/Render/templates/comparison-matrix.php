@@ -3,6 +3,7 @@
 $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
+$fa = ($ctx['locale'] ?? 'en') === 'fa';
 $tag = 'h' . $ctx['headingLevel'];
 $options = is_array($p['options'] ?? null) ? $p['options'] : [];
 $features = is_array($p['features'] ?? null) ? $p['features'] : [];
@@ -38,12 +39,12 @@ $cells = static function (array $feature): array {
             <?php endforeach; ?>
         </div>
     <?php else: ?>
-        <div class="cms-matrix__wrap">
+        <div class="cms-matrix__wrap" role="region" tabindex="0" aria-label="<?= $fa ? 'مقایسه گزینه‌ها' : 'Comparison' ?>">
             <table class="cms-matrix__table">
-                <caption class="sr-only"><?= $e($p['heading'] ?? 'Comparison') ?></caption>
+                <caption class="sr-only"><?= $e($p['heading'] ?? ($fa ? 'مقایسه گزینه‌ها' : 'Comparison')) ?></caption>
                 <thead>
                     <tr>
-                        <th scope="col">Criterion</th>
+                        <th scope="col"><?= $fa ? 'معیار' : 'Criterion' ?></th>
                         <?php foreach ($options as $option): ?>
                             <th scope="col" class="<?= ($option['highlighted'] ?? 'no') === 'yes' ? 'is-featured' : '' ?>">
                                 <?= $e($option['name'] ?? '') ?>
@@ -57,7 +58,7 @@ $cells = static function (array $feature): array {
                         <tr>
                             <th scope="row"><?= $e($feature['feature'] ?? '') ?></th>
                             <?php foreach ($options as $index => $option): ?>
-                                <td><?= $e($cells($feature)[$index] ?? '—') ?></td>
+                                <td class="<?= ($option['highlighted'] ?? 'no') === 'yes' ? 'is-featured' : '' ?>"><?= $e($cells($feature)[$index] ?? '—') ?></td>
                             <?php endforeach; ?>
                         </tr>
                     <?php endforeach; ?>

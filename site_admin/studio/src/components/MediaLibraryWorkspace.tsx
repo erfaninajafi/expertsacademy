@@ -30,14 +30,18 @@ function fileFormat(item: MediaItem): string {
 
 function Thumbnail({ item, large = false }: { item: MediaItem; large?: boolean }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [item.url]);
+  useEffect(() => { setFailed(false); }, [item.url, item.poster_url]);
   if (isVideo(item)) {
-    return large ? (
+    return large ? (failed || !item.url ? (
+      <div className="ea-media-thumb ea-media-thumb--missing" role="status">
+        <span aria-hidden="true">▧</span><small>پخش ویدئو در دسترس نیست</small>
+      </div>
+    ) : (
       <video src={item.url} poster={item.poster_url || undefined} controls playsInline preload="metadata" className="ea-media-thumb ea-media-thumb--video"
-        aria-label={`پخش ویدئو: ${item.original_name}`} />
-    ) : item.poster_url ? (
+        onError={() => setFailed(true)} aria-label={`پخش ویدئو: ${item.original_name}`} />
+    )) : item.poster_url && !failed ? (
       <div className="ea-media-thumb ea-media-thumb--video-icon" aria-label="تصویر پیش‌نمایش ویدئو">
-        <img src={item.poster_url} alt="" loading="lazy" className="ea-media-thumb" />
+        <img src={item.poster_url} alt="" loading="lazy" onError={() => setFailed(true)} className="ea-media-thumb" />
         <span className="ea-media-play-icon" aria-hidden="true">▶</span>
       </div>
     ) : (
@@ -83,15 +87,16 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
   const images = useMemo(() => items.filter(isImage).length, [items]);
   const videos = useMemo(() => items.filter(isVideo).length, [items]);
   const visible = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
+    const normalize = (text: string) => text.toLocaleLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200d]/g, ' ').replace(/\s+/g, ' ').trim();
+    const needle = normalize(query);
     const filtered = items.filter(item => (
       (filterKind === 'all' || (filterKind === 'image' ? isImage(item) : isVideo(item))) &&
-      (needle === '' || `${item.original_name} ${item.alt_text || ''} ${item.mime_type}`.toLocaleLowerCase().includes(needle))
+      (needle === '' || normalize(`${item.original_name} ${item.alt_text || ''} ${item.mime_type}`).includes(needle))
     ));
     if (sortByName) filtered.sort((a, b) => a.original_name.localeCompare(b.original_name, 'fa'));
     return filtered;
   }, [items, filterKind, query, sortByName]);
-  const selected = useMemo(() => items.find(item => item.id === selectedId) ?? null, [items, selectedId]);
+  const selected = useMemo(() => visible.find(item => item.id === selectedId) ?? null, [visible, selectedId]);
 
   useEffect(() => {
     if (selected) {
@@ -135,6 +140,8 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
     try {
       const uploaded = await onUpload(file, uploadAlt.trim());
       if (uploaded && uploaded.id) {
+        setQuery('');
+        if (!selecting) setFilter('all');
         setSelectedId(uploaded.id);
         setNote('فایل به کتابخانه اضافه شد؛ از بخش جزئیات می‌توانید آن را بررسی کنید.');
       } else {
@@ -188,14 +195,17 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
         </div>
       </div>
       <div className="ea-media-toolbar">
-        <label className="ea-media-search"><span aria-hidden="true">⌕</span>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="جست‌وجو با نام فایل یا توضیح…" aria-label="جست‌وجو در رسانه‌ها" />
-        </label>
+        <div className="ea-media-search-row">
+          <label className="ea-media-search"><span aria-hidden="true">⌕</span>
+            <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setSelectedId(null); }}
+              placeholder="جست‌وجوی نام یا توضیح…" aria-label="جست‌وجو در رسانه‌ها" disabled={inProgress} />
+          </label>
+          {query && <button type="button" className="ea-media-secondary" disabled={inProgress} onClick={() => { setQuery(''); setSelectedId(null); }}>پاک‌کردن</button>}
+        </div>
         {!selecting && <div className="ea-media-filters" aria-label="نوع فایل">
           {([['all', `همه (${items.length})`], ['image', `تصاویر (${images})`], ['video', `ویدئوها (${videos})`]] as const).map(([key, text]) => (
             <button type="button" key={key} aria-pressed={filter === key}
-              className={filter === key ? 'is-active' : ''} onClick={() => { setFilter(key); setSelectedId(null); }}>{text}</button>
+              disabled={inProgress} className={filter === key ? 'is-active' : ''} onClick={() => { setFilter(key); setSelectedId(null); }}>{text}</button>
           ))}
         </div>}
         <label className="ea-media-sort">مرتب‌سازی
@@ -211,6 +221,7 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
             aria-pressed={view === 'list'} title="نمای فهرستی">☷</button>
         </div>
       </div>
+      <div className="ea-media-results" role="status">{visible.length.toLocaleString('fa-IR')} فایل {query ? 'مطابق جستجو' : 'در فهرست'}</div>
       <div className="ea-media-columns">
         <div className="ea-media-main">
           {visible.length > 0 ? (
@@ -242,7 +253,7 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
         <aside className="ea-media-side" aria-label="جزئیات رسانه">
           {selected ? (
             <>
-              <div className="ea-media-side-preview"><Thumbnail item={selected} large /></div>
+              <div className="ea-media-side-preview"><Thumbnail key={selected.id} item={selected} large /></div>
               <h4 title={selected.original_name}>{selected.original_name}</h4>
               <dl className="ea-media-meta">
                 <div><dt>نوع فایل</dt><dd>{selected.mime_type}</dd></div>
@@ -263,13 +274,13 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
               {!selecting && onMeta && (
                 <div className="ea-media-edit">
                   <label>متن جایگزین / توضیح رسانه
-                    <input value={editedAlt} maxLength={500} onChange={(e) => setEditedAlt(e.target.value)} placeholder="این تصویر یا ویدئو درباره چیست؟" />
+                    <input value={editedAlt} disabled={inProgress} maxLength={500} onChange={(e) => setEditedAlt(e.target.value)} placeholder="این تصویر یا ویدئو درباره چیست؟" />
                   </label>
                   {isImage(selected) && (
                     <div className="ea-media-focal"><p>مرکز نمایش تصویر (درصد)</p>
-                      <label>افقی <input type="number" min="0" max="100" value={focalX}
+                      <label>افقی <input type="number" min="0" max="100" disabled={inProgress} value={focalX}
                         onChange={(e) => setFocalX(Math.min(100, Math.max(0, Number(e.target.value))))} /></label>
-                      <label>عمودی <input type="number" min="0" max="100" value={focalY}
+                      <label>عمودی <input type="number" min="0" max="100" disabled={inProgress} value={focalY}
                         onChange={(e) => setFocalY(Math.min(100, Math.max(0, Number(e.target.value))))} /></label>
                     </div>
                   )}

@@ -24,6 +24,9 @@ $parse = static function (string $text): array {
         <div class="cms-footer__masthead">
             <p class="cms-footer__wordmark"><?= $e($p['brand'] ?? '') ?></p>
             <?php if (!empty($p['blurb'])): ?><p class="cms-footer__lede"><?= nl2br($e($p['blurb'])) ?></p><?php endif; ?>
+            <?php if ($social !== []): ?><div class="cms-footer__social">
+                <?php foreach ($social as $link): ?><a href="<?= $e($link['href'] ?? '#') ?>" rel="noopener"><?= $e($link['label'] ?? '') ?></a><?php endforeach; ?>
+            </div><?php endif; ?>
         </div>
         <div class="cms-footer__columns">
             <?php foreach ($columns as $column): ?>
@@ -37,7 +40,7 @@ $parse = static function (string $text): array {
         </div>
     <?php elseif ($variant === 'compact'): ?>
         <div class="cms-footer__bar">
-            <span class="cms-footer__name"><?= $e($p['brand'] ?? '') ?></span>
+            <div class="cms-footer__compact-brand"><span class="cms-footer__name"><?= $e($p['brand'] ?? '') ?></span><?php if (!empty($p['blurb'])): ?><p class="cms-footer__copy"><?= nl2br($e($p['blurb'])) ?></p><?php endif; ?></div>
             <ul class="cms-footer__inline">
                 <?php foreach ($columns as $column): ?>
                     <?php foreach ($parse((string) ($column['links'] ?? '')) as $link): ?>

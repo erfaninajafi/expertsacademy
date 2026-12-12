@@ -3,9 +3,10 @@
 $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
+$fa = ($ctx['locale'] ?? 'en') === 'fa';
 $tag = 'h' . $ctx['headingLevel'];
 $items = is_array($p['items'] ?? null) ? $p['items'] : [];
-$levels = ['foundation' => 'Foundation', 'practitioner' => 'Practitioner', 'advanced' => 'Advanced'];
+$levels = $fa ? ['foundation' => 'مقدماتی', 'practitioner' => 'کاربردی', 'advanced' => 'پیشرفته'] : ['foundation' => 'Foundation', 'practitioner' => 'Practitioner', 'advanced' => 'Advanced'];
 ?>
 <div class="cms-pathways cms-pathways--<?= $e($variant) ?>">
     <?php if (!empty($p['heading']) || !empty($p['intro'])): ?>
@@ -25,10 +26,11 @@ $levels = ['foundation' => 'Foundation', 'practitioner' => 'Practitioner', 'adva
         <ul class="cms-pathways__tracks">
             <?php foreach ($items as $index => $item): ?>
                 <li class="cms-pathways__track">
-                    <span class="cms-pathways__track-marker" aria-hidden="true"><?= $e($item['meta'] ?: sprintf('%02d', $index + 1)) ?></span>
+                    <span class="cms-pathways__track-marker" aria-hidden="true"><?= $e(sprintf('%02d', $index + 1)) ?></span>
                     <div class="cms-pathways__track-body">
                         <p class="cms-pathways__level cms-pathways__level--<?= $e($item['level'] ?? 'foundation') ?>"><?= $e($levels[$item['level'] ?? 'foundation'] ?? '') ?></p>
                         <h3 class="cms-pathways__name"><?= $e($item['title'] ?? '') ?></h3>
+                        <?php if (!empty($item['meta'])): ?><p class="cms-pathways__meta"><?= $e($item['meta']) ?></p><?php endif; ?>
                         <?php if (!empty($item['body'])): ?><p class="cms-pathways__copy"><?= nl2br($e($item['body'])) ?></p><?php endif; ?>
                         <?php if (!empty($item['duration'])): ?><p class="cms-pathways__duration"><?= $e($item['duration']) ?></p><?php endif; ?>
                     </div>
@@ -43,8 +45,9 @@ $levels = ['foundation' => 'Foundation', 'practitioner' => 'Practitioner', 'adva
                     <div class="cms-pathways__stop-card">
                         <p class="cms-pathways__level"><?= $e($levels[$item['level'] ?? 'foundation'] ?? '') ?></p>
                         <h3 class="cms-pathways__name"><?= $e($item['title'] ?? '') ?></h3>
+                        <?php if (!empty($item['meta'])): ?><p class="cms-pathways__meta"><?= $e($item['meta']) ?></p><?php endif; ?>
                         <?php if (!empty($item['body'])): ?><p class="cms-pathways__copy"><?= nl2br($e($item['body'])) ?></p><?php endif; ?>
-                        <p class="cms-pathways__duration"><?= $e($item['duration'] ?? '') ?></p>
+                        <?php if (!empty($item['duration'])): ?><p class="cms-pathways__duration"><?= $e($item['duration']) ?></p><?php endif; ?>
                     </div>
                 </li>
             <?php endforeach; ?>
@@ -56,8 +59,9 @@ $levels = ['foundation' => 'Foundation', 'practitioner' => 'Practitioner', 'adva
                     <span class="cms-pathways__step-number" aria-hidden="true"><?= $e(sprintf('%02d', $index + 1)) ?></span>
                     <p class="cms-pathways__level"><?= $e($levels[$item['level'] ?? 'foundation'] ?? '') ?></p>
                     <h3 class="cms-pathways__name"><?= $e($item['title'] ?? '') ?></h3>
+                        <?php if (!empty($item['meta'])): ?><p class="cms-pathways__meta"><?= $e($item['meta']) ?></p><?php endif; ?>
                     <?php if (!empty($item['body'])): ?><p class="cms-pathways__copy"><?= nl2br($e($item['body'])) ?></p><?php endif; ?>
-                    <p class="cms-pathways__duration"><?= $e($item['duration'] ?? '') ?></p>
+                    <?php if (!empty($item['duration'])): ?><p class="cms-pathways__duration"><?= $e($item['duration']) ?></p><?php endif; ?>
                 </li>
             <?php endforeach; ?>
         </ol>

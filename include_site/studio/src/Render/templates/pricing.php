@@ -39,8 +39,24 @@ foreach ($plans as $plan) {
     }
 }
 $featured ??= $plans[0] ?? null;
+// EA_COMPONENT_PARAMETER_UPGRADE_V2: optional, allowlisted card controls.
+$eaCardClasses = '';
+if (in_array($ctx['variant'], ['tiers'], true)) {
+    foreach (['cardColumns' => ['1', '2', '3', '4'], 'cardGap' => ['tight', 'regular', 'airy'], 'cardDensity' => ['dense', 'spacious']] as $eaKey => $eaChoices) {
+        $eaValue = $p[$eaKey] ?? null;
+        if (is_string($eaValue) && in_array($eaValue, $eaChoices, true)) {
+            $eaCardClasses .= ' ea-' . strtolower($eaKey) . '-' . $eaValue;
+        }
+    }
+}
+// EA_COMPONENT_PARAMETER_UPGRADE_V12: opt-in, allowlisted hover classes.
+$eaHoverClasses = '';
+$eaHoverValue = $p['cardHover'] ?? null;
+if (in_array($ctx['variant'], ['tiers'], true) && is_string($eaHoverValue) && in_array($eaHoverValue, ['hover-none', 'hover-lift', 'hover-shadow', 'hover-outline'], true)) {
+    $eaHoverClasses .= ' ea-cardhover-' . $eaHoverValue;
+}
 ?>
-<div class="cms-pricing cms-pricing--<?= $e($variant) ?>">
+<div class="cms-pricing cms-pricing--<?= $e($variant) ?><?= $e($eaCardClasses) ?><?= $e($eaHoverClasses) ?>">
     <header class="cms-pricing__head">
         <?php if (!empty($p['heading'])): ?><<?= $tag ?> class="cms-pricing__title"><?= $e($p['heading']) ?></<?= $tag ?>><?php endif; ?>
         <?php if (!empty($p['intro'])): ?><div class="cms-intro cms-richtext ea-rich-intro">
@@ -58,7 +74,7 @@ $featured ??= $plans[0] ?? null;
                 <caption class="sr-only"><?= $e($p['heading']) ?></caption>
                 <thead>
                     <tr>
-                        <th scope="col">Plan</th>
+                        <th scope="col"><?= $locale === 'fa' ? 'طرح' : 'Plan' ?></th>
                         <?php foreach ($plans as $plan): ?>
                             <th scope="col" class="<?= ($plan['featured'] ?? 'no') === 'yes' ? 'is-featured' : '' ?>">
                                 <span class="cms-pricing__name"><?= $e($plan['name'] ?? '') ?></span>
@@ -81,14 +97,14 @@ $featured ??= $plans[0] ?? null;
                         <tr>
                             <th scope="row"><?= $e($label) ?></th>
                             <?php foreach ($plans as $plan): ?>
-                                <td><?= in_array($label, $features($plan), true) ? '<span aria-label="Included">✓</span>' : '<span class="cms-pricing__dash" aria-label="Not included">—</span>' ?></td>
+                                <td><?php if (in_array($label, $features($plan), true)): ?><span aria-label="<?= $locale === 'fa' ? 'شامل می‌شود' : 'Included' ?>">✓</span><?php else: ?><span class="cms-pricing__dash" aria-label="<?= $locale === 'fa' ? 'شامل نمی‌شود' : 'Not included' ?>">—</span><?php endif; ?></td>
                             <?php endforeach; ?>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
                 <tfoot>
                     <tr>
-                        <th scope="row">Choose</th>
+                        <th scope="row"><?= $locale === 'fa' ? 'انتخاب' : 'Choose' ?></th>
                         <?php foreach ($plans as $plan): ?>
                             <td>
                                 <?php if (!empty($plan['cta']['label'])): ?>
@@ -103,7 +119,7 @@ $featured ??= $plans[0] ?? null;
     <?php elseif ($variant === 'spotlight' && $featured !== null): ?>
         <div class="cms-pricing__spotlight">
             <article class="cms-pricing__feature">
-                <p class="cms-eyebrow">Most chosen</p>
+                <p class="cms-eyebrow"><?= ($featured['featured'] ?? 'no') === 'yes' ? ($locale === 'fa' ? 'طرح پیشنهادی' : 'Featured plan') : ($locale === 'fa' ? 'طرح اصلی' : 'Main plan') ?></p>
                 <h3 class="cms-pricing__name"><?= $e($featured['name'] ?? '') ?></h3>
                 <p class="cms-pricing__price"><bdi dir="<?= $locale === 'fa' ? 'rtl' : 'ltr' ?>"><?= $e($formatPrice($featured['price'] ?? '')) ?></bdi><span><?= $e($featured['period'] ?? '') ?></span></p>
                 <?php if (!empty($featured['summary'])): ?><p class="cms-pricing__summary"><?= nl2br($e($featured['summary'])) ?></p><?php endif; ?>
@@ -135,7 +151,7 @@ $featured ??= $plans[0] ?? null;
         <ul class="cms-pricing__tiers">
             <?php foreach ($plans as $plan): ?>
                 <li class="cms-pricing__tier<?= ($plan['featured'] ?? 'no') === 'yes' ? ' is-featured' : '' ?>">
-                    <?php if (($plan['featured'] ?? 'no') === 'yes'): ?><p class="cms-pricing__flag">Most chosen</p><?php endif; ?>
+                    <?php if (($plan['featured'] ?? 'no') === 'yes'): ?><p class="cms-pricing__flag"><?= $locale === 'fa' ? 'طرح پیشنهادی' : 'Featured plan' ?></p><?php endif; ?>
                     <h3 class="cms-pricing__name"><?= $e($plan['name'] ?? '') ?></h3>
                     <p class="cms-pricing__price"><bdi dir="<?= $locale === 'fa' ? 'rtl' : 'ltr' ?>"><?= $e($formatPrice($plan['price'] ?? '')) ?></bdi><span><?= $e($plan['period'] ?? '') ?></span></p>
                     <?php if (!empty($plan['summary'])): ?><p class="cms-pricing__summary"><?= nl2br($e($plan['summary'])) ?></p><?php endif; ?>

@@ -23,105 +23,548 @@ try {
     exit;
 }
 
-$locale = in_array($_GET['locale'] ?? null, ['fa', 'en'], true) ? (string) $_GET['locale'] : 'en';
-$only = is_string($_GET['type'] ?? null) ? (string) $_GET['type'] : '';
+// EA_LIBRARY_ORGANIZATION_V2: display-only labels, shared V1 taxonomy.
+$groups = ['hero'=>['fa'=>'سربرگ و صفحات فرود',
+'en'=>'Hero & landing'],
+'navigation'=>['fa'=>'ناوبری و فوتر',
+'en'=>'Navigation & footer'],
+'content'=>['fa'=>'محتوا و کارت‌ها',
+'en'=>'Content & cards'],
+'education'=>['fa'=>'آموزش و یادگیری',
+'en'=>'Education & learning'],
+'media'=>['fa'=>'تصویر و رسانه',
+'en'=>'Media'],
+'people'=>['fa'=>'افراد و سازمان‌ها',
+'en'=>'People & organizations'],
+'trust'=>['fa'=>'اعتبار و اعتمادسازی',
+'en'=>'Trust & credentials'],
+'stats'=>['fa'=>'آمار و نمودار',
+'en'=>'Statistics & charts'],
+'process'=>['fa'=>'فرایندها و مسیرها',
+'en'=>'Process & timeline'],
+'comparison'=>['fa'=>'قیمت و مقایسه',
+'en'=>'Pricing & comparison'],
+'forms'=>['fa'=>'فرم‌ها و ثبت‌نام',
+'en'=>'Forms & registration'],
+'marketing'=>['fa'=>'بازاریابی و فراخوان',
+'en'=>'Marketing & conversion'],
+'layout'=>['fa'=>'ابزارهای چیدمان',
+'en'=>'Layout & utility'],
+'interactive'=>['fa'=>'کامپوننت‌های تعاملی',
+'en'=>'Interactive tools'],
+'other'=>['fa'=>'سایر کامپوننت‌ها',
+'en'=>'Other'],
+'all'=>['fa'=>'همه',
+'en'=>'All']];
+$metadata = ['hero'=>['group'=>'hero',
+'label'=>'معرفی اصلی صفحه',
+'description'=>'بخش آغازین با تصویر اختیاری و دکمه‌های اقدام.',
+'variants'=>['editorial'=>'مقاله‌ای',
+'split'=>'دوتایی',
+'centered'=>'وسط‌چین']],
+'rich-text'=>['group'=>'content',
+'label'=>'متن و محتوای توضیحی',
+'description'=>'متن بلند با نشانه‌گذاری پاک‌سازی‌شده.',
+'variants'=>['prose'=>'متن',
+'two-column'=>'دو ستونه']],
+'feature-grid'=>['group'=>'content',
+'label'=>'کارت‌های معرفی ویژگی‌ها',
+'description'=>'مجموعه‌ای از ارزش‌های کوتاه در قالب کارت.',
+'variants'=>['cards'=>'کارت',
+'compact'=>'فشرده']],
+'stats'=>['group'=>'stats',
+'label'=>'آمار و شاخص‌های کلیدی',
+'description'=>'ردیفی کوتاه از اعداد و شاخص‌های معتبر.',
+'variants'=>['inline'=>'درجا',
+'cards'=>'کارت']],
+'media-text'=>['group'=>'media',
+'label'=>'تصویر همراه با متن',
+'description'=>'تصویر در کنار متن توضیحی.',
+'variants'=>['image-start'=>'تصویر اول',
+'image-end'=>'متن اول']],
+'quote'=>['group'=>'trust',
+'label'=>'نقل‌قول برجسته',
+'description'=>'نقل‌قول یا نظر یک شرکت‌کننده.',
+'variants'=>['statement'=>'بیانیه',
+'testimonial'=>'نظر']],
+'accordion'=>['group'=>'content',
+'label'=>'محتوای باز و بسته‌شونده',
+'description'=>'پرسش و پاسخ‌های بازشونده.',
+'variants'=>['faq'=>'سؤالات متداول',
+'plain'=>'ساده']],
+'cta'=>['group'=>'marketing',
+'label'=>'دعوت به اقدام',
+'description'=>'نوار متمرکز برای دعوت به اقدام.',
+'variants'=>['band'=>'نوار',
+'card'=>'کارت']],
+'gallery'=>['group'=>'media',
+'label'=>'گالری تصاویر',
+'description'=>'مجموعه‌ای از تصاویر با توضیح.',
+'variants'=>['grid'=>'شبکه',
+'strip'=>'نوار']],
+'logos'=>['group'=>'people',
+'label'=>'لوگوی مشتریان و همکاران',
+'description'=>'نشان همکاران یا کارفرمایان.',
+'variants'=>['row'=>'ردیف']],
+'course-list'=>['group'=>'education',
+'label'=>'فهرست دوره‌های آموزشی',
+'description'=>'کارت‌های دوره همراه با اطلاعات تکمیلی.',
+'variants'=>['grid'=>'شبکه',
+'list'=>'فهرست']],
+'hero-cinematic'=>['group'=>'hero',
+'label'=>'معرفی تصویری ویژه',
+'description'=>'کامپوننت آماده برای ساخت این بخش.',
+'variants'=>['overlay'=>'پوشش',
+'split'=>'دوتایی',
+'minimal'=>'مینیمال']],
+'bento-grid'=>['group'=>'content',
+'label'=>'چیدمان کارت‌های متنوع',
+'description'=>'کامپوننت آماده برای ساخت این بخش.',
+'variants'=>['mosaic'=>'موزاییک',
+'editorial'=>'مقاله‌ای',
+'metrics'=>'شاخص‌ها']],
+'pricing'=>['group'=>'comparison',
+'label'=>'طرح‌ها و قیمت‌ها',
+'description'=>'انتخاب طرح با گزینهٔ شاخص و جدول مقایسه.',
+'variants'=>['tiers'=>'سطح‌ها',
+'comparison'=>'Comparison',
+'spotlight'=>'ویژه']],
+'timeline'=>['group'=>'process',
+'label'=>'رویدادها و خط زمانی',
+'description'=>'مسیر مرحله‌به‌مرحله با نقاط عطف.',
+'variants'=>['vertical'=>'عمودی',
+'alternating'=>'یک‌درمیان',
+'horizontal'=>'افقی']],
+'navbar'=>['group'=>'navigation',
+'label'=>'منوی اصلی سایت',
+'description'=>'ناوبری اصلی سایت با برند، پیوندها و اقدام.',
+'variants'=>['classic'=>'کلاسیک',
+'centered'=>'وسط‌چین',
+'split'=>'دوتایی',
+'minimal'=>'مینیمال']],
+'breadcrumbs'=>['group'=>'navigation',
+'label'=>'مسیر دسترسی صفحه',
+'description'=>'مسیر راهنمای صفحه برای صفحات عمیق.',
+'variants'=>['inline'=>'درجا',
+'eyebrow'=>'Eyebrow']],
+'footer'=>['group'=>'navigation',
+'label'=>'پاورقی سایت',
+'description'=>'ناوبری پایانی، اطلاعات تماس و خط حقوقی.',
+'variants'=>['columns'=>'ستون‌ها',
+'compact'=>'فشرده',
+'editorial'=>'مقاله‌ای']],
+'tabs'=>['group'=>'content',
+'label'=>'محتوای زبانه‌ای',
+'description'=>'جابه‌جایی میان روایت‌های برنامه، روش و نتیجه.',
+'variants'=>['underline'=>'زیرخط',
+'pills'=>'قرصی',
+'vertical'=>'عمودی']],
+'team'=>['group'=>'people',
+'label'=>'معرفی اعضای تیم',
+'description'=>'معرفی مدرسان و اعضای تیم.',
+'variants'=>['grid'=>'شبکه',
+'list'=>'فهرست',
+'spotlight'=>'ویژه',
+'editorial'=>'مقاله‌ای']],
+'services'=>['group'=>'content',
+'label'=>'معرفی خدمات',
+'description'=>'فهرست روشن خدمات و مخاطبان آن.',
+'variants'=>['cards'=>'کارت',
+'numbered'=>'شماره‌دار',
+'list'=>'فهرست']],
+'case-studies'=>['group'=>'trust',
+'label'=>'نمونه پروژه‌های اجراشده',
+'description'=>'شواهد تغییر با زمینهٔ پروژه و نتایج.',
+'variants'=>['grid'=>'شبکه',
+'featured'=>'ویژه',
+'list'=>'فهرست']],
+'pathways'=>['group'=>'education',
+'label'=>'مسیرهای یادگیری',
+'description'=>'مسیر پیشرفت از پایه تا سطح پیشرفته.',
+'variants'=>['steps'=>'گام‌ها',
+'tracks'=>'مسیرها',
+'roadmap'=>'نقشهٔ راه']],
+'contact-form'=>['group'=>'forms',
+'label'=>'فرم تماس با ما',
+'description'=>'فرم تماس ساده و قابل استفاده بدون جاوااسکریپت.',
+'variants'=>['simple'=>'ساده',
+'split'=>'دوتایی',
+'card'=>'کارت']],
+'faq'=>['group'=>'content',
+'label'=>'پرسش‌های متداول',
+'description'=>'پرسش‌های متداول با چیدمان قابل مرور.',
+'variants'=>['columns'=>'ستون‌ها',
+'divided'=>'جدا',
+'cards'=>'کارت']],
+'video'=>['group'=>'media',
+'label'=>'نمایش ویدیو',
+'description'=>'ورودی ویدیو با تصویر پوستر.',
+'variants'=>['cinematic'=>'سینمایی',
+'split'=>'دوتایی']],
+'author'=>['group'=>'people',
+'label'=>'معرفی نویسنده',
+'description'=>'نام نویسنده و اعتبار محتوای تحریریه.',
+'variants'=>['inline'=>'درجا',
+'card'=>'کارت']],
+'certificates'=>['group'=>'trust',
+'label'=>'گواهینامه‌ها و اعتبارها',
+'description'=>'نشان‌های اعتبار و گواهی‌ها.',
+'variants'=>['grid'=>'شبکه',
+'list'=>'فهرست',
+'ribbon'=>'روبان']],
+'reviews'=>['group'=>'trust',
+'label'=>'نظرات و امتیاز کاربران',
+'description'=>'امتیازها و نظرات شرکت‌کنندگان.',
+'variants'=>['summary'=>'خلاصه',
+'cards'=>'کارت',
+'wall'=>'دیوار']],
+'spec-table'=>['group'=>'comparison',
+'label'=>'جدول مشخصات',
+'description'=>'جزئیات فنی در جدول قابل مرور.',
+'variants'=>['table'=>'جدول',
+'rows'=>'ردیف‌ها']],
+'announcement'=>['group'=>'marketing',
+'label'=>'نوار اطلاع‌رسانی',
+'description'=>'یک پیام کوتاه و به‌روز با یک اقدام.',
+'variants'=>['bar'=>'نوار',
+'stacked'=>'انباشته']],
+'newsletter'=>['group'=>'forms',
+'label'=>'عضویت در خبرنامه',
+'description'=>'فرم عضویت در خبرنامه با وعدهٔ روشن.',
+'variants'=>['band'=>'نوار',
+'split'=>'دوتایی',
+'card'=>'کارت']],
+'checklist'=>['group'=>'content',
+'label'=>'فهرست تیک‌دار',
+'description'=>'فهرست روشن از آنچه شامل می‌شود.',
+'variants'=>['inline'=>'درجا',
+'cards'=>'کارت']],
+'related-content'=>['group'=>'content',
+'label'=>'پیشنهاد مطالب مرتبط',
+'description'=>'پیشنهاد ادامهٔ مسیر از این صفحه.',
+'variants'=>['cards'=>'کارت',
+'list'=>'فهرست',
+'compact'=>'فشرده']],
+'location'=>['group'=>'people',
+'label'=>'آدرس و اطلاعات مراجعه',
+'description'=>'نشانی، ساعات کاری و نکات دسترسی.',
+'variants'=>['panel'=>'پنل',
+'split'=>'دوتایی']],
+'curriculum'=>['group'=>'education',
+'label'=>'سرفصل‌های دوره',
+'description'=>'سرفصل ماژول‌به‌ماژول با زمان و دامنه.',
+'variants'=>['outline'=>'طرح کلی',
+'modules'=>'ماژول‌ها',
+'table'=>'جدول']],
+'schedule'=>['group'=>'education',
+'label'=>'برنامه جلسات',
+'description'=>'برنامهٔ جلسات همراه با سخنرانان.',
+'variants'=>['agenda'=>'دستور جلسه',
+'days'=>'روزها',
+'table'=>'جدول']],
+'application-form'=>['group'=>'forms',
+'label'=>'فرم ثبت درخواست',
+'description'=>'فرم ساختاریافتهٔ درخواست با اهداف و سابقه.',
+'variants'=>['simple'=>'ساده',
+'split'=>'دوتایی',
+'steps'=>'گام‌ها']],
+'download-gate'=>['group'=>'forms',
+'label'=>'دریافت فایل با ایمیل',
+'description'=>'ارائهٔ راهنما در ازای دریافت ایمیل.',
+'variants'=>['inline'=>'درجا',
+'card'=>'کارت']],
+'values'=>['group'=>'content',
+'label'=>'ارزش‌ها و اصول مجموعه',
+'description'=>'اصول و ارزش‌های حاکم بر مجموعه.',
+'variants'=>['grid'=>'شبکه',
+'list'=>'فهرست',
+'manifesto'=>'مانیفست']],
+'process'=>['group'=>'process',
+'label'=>'مراحل انجام کار',
+'description'=>'مراحل پیشرفت یک همکاری یا دوره.',
+'variants'=>['steps'=>'گام‌ها',
+'numbered'=>'شماره‌دار',
+'cards'=>'کارت']],
+'jobs'=>['group'=>'people',
+'label'=>'فرصت‌های شغلی',
+'description'=>'موقعیت‌های شغلی باز با محل و نوع همکاری.',
+'variants'=>['list'=>'فهرست',
+'cards'=>'کارت',
+'table'=>'جدول']],
+'awards'=>['group'=>'trust',
+'label'=>'جوایز و افتخارات',
+'description'=>'افتخارات و نامزدهای دریافت جایزه.',
+'variants'=>['grid'=>'شبکه',
+'list'=>'فهرست']],
+'resources'=>['group'=>'content',
+'label'=>'کتابخانه منابع',
+'description'=>'کتابخانه‌ای از راهنماها، قالب‌ها و مقالات.',
+'variants'=>['cards'=>'کارت',
+'list'=>'فهرست',
+'rows'=>'ردیف‌ها']],
+'glossary'=>['group'=>'content',
+'label'=>'فرهنگ اصطلاحات',
+'description'=>'واژگان مشترک برنامه‌ها و تمرین.',
+'variants'=>['list'=>'فهرست',
+'columns'=>'ستون‌ها']],
+'comparison-matrix'=>['group'=>'comparison',
+'label'=>'جدول مقایسه گزینه‌ها',
+'description'=>'مقایسهٔ گزینه‌ها بر اساس معیارهای تصمیم.',
+'variants'=>['table'=>'جدول',
+'cards'=>'کارت']],
+'campaign'=>['group'=>'marketing',
+'label'=>'بنر کمپین تبلیغاتی',
+'description'=>'بنر اطلاع‌رسانی یک کمپین.',
+'variants'=>['spotlight'=>'ویژه',
+'split'=>'دوتایی',
+'banner'=>'Banner']],
+'landing'=>['group'=>'hero',
+'label'=>'بخش آغازین صفحه فرود',
+'description'=>'بلوک کامل برای صفحهٔ فرود.',
+'variants'=>['product'=>'Product',
+'event'=>'Event',
+'waitlist'=>'Waitlist',
+'split-form'=>'Split form',
+'minimal'=>'مینیمال',
+'overlay'=>'پوشش',
+'form-first'=>'Form first',
+'proof'=>'Proof']],
+'feature-showcase'=>['group'=>'content',
+'label'=>'معرفی تفصیلی قابلیت‌ها',
+'description'=>'نمایش جزئیات یک ویژگی کلیدی.',
+'variants'=>['alternating'=>'یک‌درمیان',
+'sticky'=>'Sticky media',
+'mosaic'=>'موزاییک',
+'numbered'=>'شماره‌دار',
+'compact'=>'فشرده',
+'list'=>'فهرست',
+'cards'=>'کارت',
+'split'=>'دوتایی']],
+'instructor'=>['group'=>'education',
+'label'=>'معرفی مدرس',
+'description'=>'معرفی مدرس و سابقهٔ او.',
+'variants'=>['card'=>'کارت',
+'split'=>'دوتایی',
+'credentials'=>'Credentials',
+'interview'=>'Interview',
+'compact'=>'فشرده',
+'quote-card'=>'Quote card']],
+'booking-form'=>['group'=>'forms',
+'label'=>'فرم رزرو جلسه',
+'description'=>'فرم رزرو جلسه یا مشاوره.',
+'variants'=>['simple'=>'ساده',
+'split'=>'دوتایی',
+'slots'=>'Slots',
+'card'=>'کارت',
+'inline'=>'درجا',
+'minimal'=>'مینیمال']],
+'team-request-form'=>['group'=>'forms',
+'label'=>'درخواست آموزش سازمانی',
+'description'=>'فرم درخواست دورهٔ تیمی.',
+'variants'=>['simple'=>'ساده',
+'split'=>'دوتایی',
+'steps'=>'گام‌ها',
+'inline'=>'درجا',
+'card'=>'کارت',
+'minimal'=>'مینیمال']],
+'mega-menu'=>['group'=>'navigation',
+'label'=>'منوی چندستونه سایت',
+'description'=>'منوی گسترده با دسته‌بندی پیوندها.',
+'variants'=>['columns'=>'ستون‌ها',
+'categories'=>'Categories',
+'featured'=>'ویژه',
+'compact'=>'فشرده',
+'list'=>'فهرست',
+'drawer'=>'Drawer']],
+'press'=>['group'=>'trust',
+'label'=>'بازتاب در رسانه‌ها',
+'description'=>'اشاره‌های رسانه‌ها به مجموعه.',
+'variants'=>['grid'=>'شبکه',
+'list'=>'فهرست',
+'featured'=>'ویژه',
+'table'=>'جدول',
+'quotes'=>'Quotes',
+'compact'=>'فشرده']],
+'partners'=>['group'=>'people',
+'label'=>'معرفی شرکای همکاری',
+'description'=>'نشان و معرفی شرکای همکار.',
+'variants'=>['grid'=>'شبکه',
+'tiers'=>'سطح‌ها',
+'strip'=>'نوار',
+'list'=>'فهرست',
+'mosaic'=>'موزاییک',
+'badges'=>'Badges']],
+'content-index'=>['group'=>'content',
+'label'=>'نمایه موضوعی مطالب',
+'description'=>'فهرست صفحه‌ها و مطالب.',
+'variants'=>['az'=>'A–Z',
+'categories'=>'Categories',
+'list'=>'فهرست',
+'cards'=>'کارت',
+'compact'=>'فشرده',
+'letters'=>'Letter bar']],
+'section-header'=>['group'=>'layout',
+'label'=>'عنوان و معرفی بخش',
+'description'=>'عنوان و توضیح آغاز یک بخش.',
+'variants'=>['eyebrow'=>'Eyebrow',
+'centered'=>'وسط‌چین',
+'split'=>'دوتایی',
+'rule'=>'Rule',
+'numbered'=>'شماره‌دار',
+'label'=>'Label',
+'actions'=>'Actions']],
+'social-links'=>['group'=>'navigation',
+'label'=>'پیوندهای شبکه‌های اجتماعی',
+'description'=>'پیوند به شبکه‌های اجتماعی.',
+'variants'=>['row'=>'ردیف',
+'cards'=>'کارت',
+'buttons'=>'Buttons',
+'grid'=>'شبکه',
+'inline'=>'درجا',
+'stacked'=>'انباشته']],
+'cookie-consent'=>['group'=>'layout',
+'label'=>'اعلان استفاده از کوکی',
+'description'=>'اعلان استفاده از کوکی.',
+'variants'=>['bar'=>'نوار',
+'card'=>'کارت',
+'corner'=>'Corner',
+'inline'=>'درجا',
+'banner'=>'Banner',
+'compact'=>'فشرده']],
+'callout'=>['group'=>'content',
+'label'=>'کادر نکته و هشدار',
+'description'=>'کادر درون محتوا برای یادداشت، نکته کاربردی یا هشدار.',
+'variants'=>['note'=>'یادداشت',
+'tip'=>'نکته کاربردی',
+'caution'=>'هشدار']],
+'data-chart'=>['group'=>'stats',
+'label'=>'نمودار میله‌ای داده‌ها',
+'description'=>'مقایسه حداکثر ۸ مقدار عددی غیرمنفی؛ اعداد فارسی و انگلیسی و اعشار بدون جداکننده هزارگان.',
+'variants'=>['horizontal'=>'افقی',
+'vertical'=>'عمودی']],
+'audio-player'=>['group'=>'media',
+'label'=>'پخش‌کننده صوت',
+'description'=>'پخش فایل صوتی با آدرس مستقیم، کاور اختیاری و متن کامل صوت.',
+'variants'=>['card'=>'کارت',
+'compact'=>'فشرده']],
+'before-after'=>['group'=>'media',
+'label'=>'مقایسه قبل و بعد',
+'description'=>'مقایسه دو تصویر در کنار هم یا با انتخاب قبل و بعد.',
+'variants'=>['side-by-side'=>'کنار هم',
+'image-toggle'=>'جابه‌جایی تصویر']],
+'countdown'=>['group'=>'marketing',
+'label'=>'شمارش معکوس رویداد',
+'description'=>'شمارش معکوس تا تاریخ میلادی، ساعت و اختلاف زمانی مشخص.',
+'variants'=>['countdown-cards'=>'کارت‌های زمان',
+'countdown-compact'=>'شمارش فشرده']],
+'interactive-calculator'=>['group'=>'interactive',
+'label'=>'ماشین‌حساب تعاملی',
+'description'=>'محاسبه زنده درصد، تخفیف، ضرب یا میانگین با دو مقدار.',
+'variants'=>['calculator-card'=>'کارت محاسبه',
+'calculator-inline'=>'محاسبه دوبخشی']],
+'flashcards'=>['group'=>'education',
+'label'=>'فلش کارت آموزشی',
+'description'=>'تمرین یادآوری با نمایش مستقل پاسخ هر کارت.',
+'variants'=>['flashcard-grid'=>'کارت‌های مرور',
+'flashcard-list'=>'فهرست مرور']],
+'interactive-quiz'=>['group'=>'education',
+'label'=>'خودآزمایی چندگزینه‌ای',
+'description'=>'تمرین سه‌گزینه‌ای با بازخورد فوری؛ بدون ثبت نمره.',
+'variants'=>['quiz-cards'=>'کارت‌های سؤال',
+'quiz-compact'=>'تمرین فشرده']],
+'learning-objectives'=>['group'=>'education',
+'label'=>'اهداف و خروجی‌های یادگیری',
+'description'=>'اهداف قابل سنجش و شواهد یادگیری.',
+'variants'=>['objectives-grid'=>'کارت‌های اهداف',
+'objectives-list'=>'فهرست اهداف']],
+'interactive-hotspot'=>['group'=>'interactive',
+'label'=>'تصویر با نقاط تعاملی',
+'description'=>'نقاط شماره‌دار روی تصویر با توضیحات قابل انتخاب.',
+'variants'=>['hotspot-below'=>'تصویر و توضیحات زیر آن',
+'hotspot-split'=>'تصویر و توضیحات کنار هم']],
+'divider'=>['group'=>'layout',
+'label'=>'جداکننده و فاصله‌گذار',
+'description'=>'فاصلهٔ عمودی میان بخش‌ها.',
+'variants'=>['line'=>'Line',
+'space'=>'Space']]];
+$locale = ($_GET['locale'] ?? '') === 'en' ? 'en' : 'fa';
+$only = is_string($_GET['type'] ?? null) ? $_GET['type'] : '';
+$category = is_string($_GET['category'] ?? null) ? $_GET['category'] : 'all';
+$status = is_string($_GET['status'] ?? null) ? $_GET['status'] : 'all';
+$query = is_string($_GET['q'] ?? null) ? trim(substr($_GET['q'], 0, 240)) : '';
 $catalogue = ComponentRegistry::catalog();
-$types = array_values(array_filter($catalogue, static fn (array $item): bool => $only === '' || $item['type'] === $only));
-$total = 0;
-foreach ($catalogue as $item) {
-    $total += count($item['variants']);
+$byType = [];
+foreach ($catalogue as $item) { $byType[$item['type']] = $item; }
+if (!isset($groups[$category])) $category = 'all';
+if ($only !== '' && !isset($byType[$only])) $only = '';
+if (!in_array($status, ['all','stable','experimental','deprecated'], true)) $status = 'all';
+function galleryE($value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+function galleryNorm(string $s): string {
+    $s = strtr($s, ['ي'=>'ی','ك'=>'ک','‌'=>' ','-'=>' ','_'=>' ']);
+    return trim(preg_replace('/\s+/u', ' ', $s) ?? '');
 }
-$preview = 'studio_component_preview.php';
-$dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
-$base = dirname($dir);
+function galleryGroup(array $item, array $metadata): string { return $metadata[$item['type']]['group'] ?? 'other'; }
+function galleryMatch(array $item, string $query, array $metadata, array $groups): bool {
+    $m = $metadata[$item['type']] ?? [];
+    $g = $groups[galleryGroup($item, $metadata)] ?? [];
+    $haystack = [$item['type'], $item['label'], $item['description'], $m['label'] ?? '', $m['description'] ?? '', $g['fa'] ?? '', $g['en'] ?? ''];
+    foreach ($item['variants'] as $v) { $haystack[] = $v['id']; $haystack[] = $v['label']; $haystack[] = $m['variants'][$v['id']] ?? ''; }
+    $haystack = galleryNorm(implode(' ', $haystack));
+    foreach (preg_split('/\s+/u', galleryNorm($query), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+        if (preg_match('/'.preg_quote($word,'/').'/iu', $haystack) !== 1) return false;
+    }
+    return true;
+}
+$matched = array_values(array_filter($catalogue, static fn(array $item): bool =>
+    ($status === 'all' || ($item['status'] ?? 'stable') === $status) && galleryMatch($item, $query, $metadata, $groups)));
+$types = array_values(array_filter($matched, static fn(array $item): bool =>
+    ($category === 'all' || galleryGroup($item,$metadata) === $category) && ($only === '' || $item['type'] === $only)));
+$total = array_sum(array_map(static fn($item) => count($item['variants']), $catalogue));
+$filteredVariants = array_sum(array_map(static fn($item) => count($item['variants']), $types));
+$cards = [];
+foreach ($types as $item) {
+    // Catalogue view: one real preview per family. Detail view: every variant.
+    $variants = $only === '' ? array_slice($item['variants'], 0, 1) : $item['variants'];
+    foreach ($variants as $v) $cards[] = [$item, $v];
+}
+$perPage = 8;
+$pages = max(1,(int)ceil(count($cards)/$perPage));
+$pageInput = $_GET['page'] ?? 1;
+$page = min($pages,max(1,is_scalar($pageInput) ? (int)$pageInput : 1));
+$shown = array_slice($cards,($page-1)*$perPage,$perPage);
+$state = ['locale'=>$locale,'q'=>$query,'category'=>$category,'status'=>$status,'type'=>$only];
+function galleryHref(array $state, array $changes=[]): string { return '?'.http_build_query(array_merge($state,$changes),'','&',PHP_QUERY_RFC3986); }
+$fa = $locale === 'fa';
+$tr = static fn(string $f,string $e): string => $fa ? $f : $e;
+$statuses = ['all'=>['همه وضعیت‌ها','All statuses'],'stable'=>['پایدار','Stable'],'experimental'=>['آزمایشی','Experimental'],'deprecated'=>['قدیمی','Deprecated']];
 ?>
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="<?= $locale ?>" dir="<?= $fa?'rtl':'ltr' ?>">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Component gallery · Experts Academy</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><?= $tr('گالری کامپوننت‌ها','Component gallery') ?> · Experts Academy</title>
 <style>
-:root{color-scheme:light;--ink:#172b26;--muted:#59675f;--line:#d5d9ce;--canvas:#f5f3ed;--surface:#fff;--brand:#824822}
-*{box-sizing:border-box}
-body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 22px;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
-h1{font-size:18px;margin:0 auto 0 0;font-weight:650;letter-spacing:-.01em}
-h1 span{font-weight:400;color:var(--muted);font-size:13px}
-a{color:inherit}
-nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 22px 0}
-nav a{padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:12px;text-decoration:none}
-nav a[aria-current="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-main{padding:16px 22px 60px;display:grid;gap:38px}
-section>header{position:static;padding:0 0 10px;background:none;border:0;backdrop-filter:none}
-h2{font-size:16px;margin:0}
-h2 code{font-size:12px;color:var(--muted);font-weight:400}
-p.note{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
-article{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 40px -34px rgba(23,43,38,.5)}
-article header{position:static;display:flex;gap:8px;align-items:center;padding:9px 12px;background:#fff;border-bottom:1px solid var(--line);backdrop-filter:none}
-article header strong{font-size:12.5px}
-article header span{margin-left:auto;font-size:11px;color:var(--muted)}
-iframe{display:block;width:100%;height:420px;border:0;background:#fff}
-@media(max-width:560px){.grid{grid-template-columns:1fr}iframe{height:360px}}
-</style>
-</head>
-<body>
-<header>
-    <h1>Component gallery <span>· <?= count($catalogue) ?> types · <?= $total ?> variants · actor <?= htmlspecialchars($actor['name'], ENT_QUOTES, 'UTF-8') ?></span></h1>
-    <a href="page_studio.php?view=components">بازگشت به استودیوی کامپوننت</a>
-    <a href="?locale=<?= $locale === 'en' ? 'fa' : 'en' ?><?= $only !== '' ? '&type=' . rawurlencode($only) : '' ?>"><?= $locale === 'en' ? 'RTL preview' : 'LTR preview' ?></a>
-</header>
-<nav aria-label="Filter by component">
-    <a href="?locale=<?= $locale ?>"<?= $only === '' ? ' aria-current="true"' : '' ?>>All types</a>
-    <?php foreach ($catalogue as $item): ?>
-        <a href="?locale=<?= $locale ?>&type=<?= rawurlencode($item['type']) ?>"<?= $only === $item['type'] ? ' aria-current="true"' : '' ?>><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></a>
-    <?php endforeach; ?>
-</nav>
-<main>
-<?php foreach ($types as $item): ?>
-    <section aria-labelledby="type-<?= htmlspecialchars($item['type'], ENT_QUOTES, 'UTF-8') ?>">
-        <header>
-            <h2 id="type-<?= htmlspecialchars($item['type'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?> <code><?= htmlspecialchars($item['type'], ENT_QUOTES, 'UTF-8') ?></code></h2>
-            <p class="note"><?= htmlspecialchars($item['description'], ENT_QUOTES, 'UTF-8') ?> · <?= count($item['variants']) ?> variants</p>
-        </header>
-        <div class="grid">
-            <?php foreach ($item['variants'] as $variant): ?>
-                <article>
-                    <header>
-                        <strong><?= htmlspecialchars($variant['label'], ENT_QUOTES, 'UTF-8') ?></strong>
-                        <span><?= htmlspecialchars($variant['id'], ENT_QUOTES, 'UTF-8') ?> · <?= strtoupper($locale) ?></span>
-                    </header>
-                    <iframe
-                        title="<?= htmlspecialchars($item['label'] . ' — ' . $variant['label'], ENT_QUOTES, 'UTF-8') ?>"
-                        loading="lazy"
-                        src="<?= htmlspecialchars($preview . '?type=' . rawurlencode($item['type']) . '&variant=' . rawurlencode($variant['id']) . '&locale=' . $locale, ENT_QUOTES, 'UTF-8') ?>"
-                    ></iframe>
-                </article>
-            <?php endforeach; ?>
-        </div>
-    </section>
-<?php endforeach; ?>
-</main>
-<script>
-// Keep only one gallery entry in browser history. A single Back exits it.
-document.addEventListener('click', (event) => {
-    if (event.defaultPrevented || event.button !== 0 ||
-        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-
-    const link = event.target instanceof Element
-        ? event.target.closest('a[href]')
-        : null;
-    if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
-
-    const next = new URL(link.href, window.location.href);
-    const here = window.location;
-    // Only gallery-internal navigation (component filters and locale).
-    if (next.origin !== here.origin || next.pathname !== here.pathname) return;
-
-    event.preventDefault();
-    window.location.replace(next.href);
-});
-</script>
-</body>
-</html>
+:root{color-scheme:light;--ink:#172033;--muted:#526076;--line:#dbe2ea;--canvas:#f3f5f9;--surface:#fff;--brand:#4338ca}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.65 system-ui,sans-serif}a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}button,input,select{font:inherit}button,a,input,select{outline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brand)}
+.top{background:var(--surface);border-bottom:1px solid var(--line)}.shell{max-width:1440px;margin:auto;padding:20px clamp(12px,3vw,32px)}.top .shell,.line,.actions,.pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.top h1{font-size:22px;line-height:1.5;margin:0}.muted{color:var(--muted);font-size:12px}.top nav,.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;text-align:center}.btn.primary{background:var(--brand);color:white;border-color:var(--brand)}.btn:hover{background:#eef2ff;text-decoration:none;color:var(--brand)}.btn.primary:hover{background:#3730a3;color:white}.filters{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}.controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:12px}.controls label{min-width:0;display:grid;gap:4px;font-size:12px;font-weight:600}.controls input,.controls select{width:100%;min-width:0;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:white;color:var(--ink)}.summary{margin:14px 0;overflow-wrap:anywhere}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;align-items:stretch}.card{display:flex;flex-direction:column;min-width:0;background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 8px 24px -20px #27324a66}.card-head,.card-body{padding:14px}.card-body{display:flex;flex-direction:column;flex:1;gap:10px}.card h2{font-size:17px;line-height:1.55;margin:0;overflow-wrap:anywhere}.card p{margin:0;overflow-wrap:anywhere}.tag{display:inline-block;padding:4px 9px;border-radius:999px;background:#eef2f7;color:var(--muted);font-size:11px}.preview{background:#fff;border-block:1px solid var(--line);height:290px;overflow:hidden}.preview iframe{display:block;width:100%;height:100%;border:0;pointer-events:none}.detail .preview{height:420px}.card .actions{margin-top:auto}.empty{background:white;border:1px dashed #bfc9d7;padding:32px;border-radius:12px;text-align:center}.pagination{justify-content:center;margin-top:22px}.pagination span{font-size:13px}.code{font-size:11px;color:var(--muted);direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}@media(max-width:720px){.controls{grid-template-columns:1fr 1fr}.controls label:first-child{grid-column:1/-1}.controls .btn{grid-column:1/-1}.top h1{font-size:19px}.detail .preview{height:360px}}@media(max-width:370px){.controls{grid-template-columns:1fr}.controls label:first-child,.controls .btn{grid-column:auto}}
+</style></head><body>
+<header class="top"><div class="shell"><div><h1><?= $tr('گالری بصری کامپوننت‌ها','Visual component gallery') ?></h1><div class="muted"><?= count($catalogue) ?> <?= $tr('کامپوننت','components') ?> · <?= $total ?> <?= $tr('طرح','variants') ?></div></div><nav><a class="btn" href="page_studio.php?view=components"><?= $tr('بازگشت به استودیو','Back to Studio') ?></a><a class="btn" href="<?= galleryE(galleryHref($state,['locale'=>$fa?'en':'fa','page'=>$page])) ?>"><?= $fa?'English':'فارسی' ?></a></nav></div></header>
+<main class="shell<?= $only !== ''?' detail':'' ?>">
+<form class="filters" method="get"><input type="hidden" name="locale" value="<?= $locale ?>"><div class="controls">
+<label><?= $tr('جستجو','Search') ?><input name="q" type="search" dir="auto" value="<?= galleryE($query) ?>" placeholder="<?= $tr('نام کامپوننت یا طرح…','Component or variant name…') ?>"></label>
+<label><?= $tr('دسته‌بندی','Category') ?><select name="category"><option value="all"><?= $tr('همه دسته‌ها','All categories') ?> (<?= count($matched) ?>)</option><?php foreach ($groups as $id=>$g): if($id==='all')continue; $count=count(array_filter($matched,static fn($item)=>galleryGroup($item,$metadata)===$id)); if($count===0 && $category!==$id)continue; ?><option value="<?= galleryE($id) ?>" <?= $category===$id?'selected':'' ?>><?= galleryE($g[$fa?'fa':'en']) ?> (<?= $count ?>)</option><?php endforeach ?></select></label>
+<label><?= $tr('وضعیت','Status') ?><select name="status"><?php foreach($statuses as $id=>$labels): ?><option value="<?= $id ?>" <?= $status===$id?'selected':'' ?>><?= galleryE($labels[$fa?0:1]) ?></option><?php endforeach ?></select></label>
+<button class="btn primary" type="submit"><?= $tr('اعمال فیلتر','Apply filters') ?></button></div></form>
+<div class="line summary"><span role="status"><?= count($types) ?> <?= $tr('کامپوننت','components') ?> · <?= $filteredVariants ?> <?= $tr('طرح','variants') ?><?= $only!==''?' · '.galleryE($fa?($metadata[$only]['label']??$byType[$only]['label']):$byType[$only]['label']):'' ?></span><div class="actions"><?php if($only!==''): ?><a class="btn" href="<?= galleryE(galleryHref($state,['type'=>''])) ?>"><?= $tr('بازگشت به همه نتایج','Back to results') ?></a><?php endif ?><a class="btn" href="?locale=<?= $locale ?>"><?= $tr('پاک‌کردن فیلترها','Clear filters') ?></a></div></div>
+<?php if(!$shown): ?><p class="empty"><?= $tr('نتیجه‌ای پیدا نشد. فیلترها را تغییر دهید.','No results. Try changing the filters.') ?></p><?php endif ?>
+<div class="grid"><?php foreach($shown as [$item,$variant]):
+  $id=$item['type']; $m=$metadata[$id]??[]; $g=$groups[galleryGroup($item,$metadata)]??$groups['other'];
+  $title=$fa?($m['label']??$item['label']):$item['label']; $description=$fa?($m['description']??$item['description']):$item['description'];
+  $variantLabel=$fa?($m['variants'][$variant['id']]??$variant['label']):$variant['label'];
+  $preview='studio_component_preview.php?'.http_build_query(['type'=>$id,'variant'=>$variant['id'],'locale'=>$locale],'','&',PHP_QUERY_RFC3986);
+?><article class="card"><div class="card-head line"><span class="tag"><?= galleryE($g[$fa?'fa':'en']) ?></span><span class="muted"><?= count($item['variants']) ?> <?= $tr('طرح','variants') ?></span></div>
+<div class="preview"><iframe sandbox="allow-same-origin" loading="lazy" tabindex="-1" title="<?= galleryE($title.' — '.$variantLabel) ?>" src="<?= galleryE($preview) ?>"></iframe></div>
+<div class="card-body"><h2><?= galleryE($title) ?></h2><span class="code"><?= galleryE($id.' · '.$variant['id']) ?></span><p class="muted"><?= galleryE($description) ?></p><p class="muted"><?= $tr('طرح پیش‌نمایش: ','Preview variant: ') ?><?= galleryE($variantLabel) ?></p>
+<div class="actions"><?php if($only===''): ?><a class="btn primary" href="<?= galleryE(galleryHref($state,['type'=>$id])) ?>"><?= $tr('مشاهده همه طرح‌ها','View all variants') ?></a><?php else: ?><span class="tag"><?= $tr('پیش‌نمایش فقط‌خواندنی','Read-only preview') ?></span><?php endif ?></div></div></article><?php endforeach ?></div>
+<?php if($pages>1): ?><nav class="pagination" aria-label="<?= $tr('صفحه‌بندی','Pagination') ?>"><?php if($page>1): ?><a class="btn" href="<?= galleryE(galleryHref($state,['page'=>$page-1])) ?>"><?= $tr('قبلی','Previous') ?></a><?php endif ?><span><?= $page ?> / <?= $pages ?></span><?php if($page<$pages): ?><a class="btn primary" href="<?= galleryE(galleryHref($state,['page'=>$page+1])) ?>"><?= $tr('بعدی','Next') ?></a><?php endif ?></nav><?php endif ?>
+</main></body></html>

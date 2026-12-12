@@ -81,14 +81,58 @@ try {
         }
     }
 
+    // EA_CQ_CYCLE1_LANDING_QUERY_PREVIEW_V1: whitelisted, GET-only, in-memory sample controls.
+    // Never reads or writes real page data and never changes published documents.
+    if ($method === 'GET' && ($type ?? '') === 'landing') {
+        $landingOptions = [
+            'landingImageSize' => ['default', 'small', 'medium', 'large', 'extra-large', 'full'],
+            'landingImageAspect' => ['default', 'landscape', 'wide', 'square', 'portrait'],
+            'landingImageFit' => ['cover', 'contain'],
+            'landingTitleSize' => ['default', 'comfortable', 'compact'],
+        ];
+        foreach ($landingOptions as $field => $allowed) {
+            $candidate = $input[$field] ?? null;
+            if (is_string($candidate) && in_array($candidate, $allowed, true)) {
+                $document['sections'][0]['components'][0]['props'][$field] = $candidate;
+            }
+        }
+    }
+
+    // EA_CQ_CYCLE2_BIND_LANDING_SAMPLE_IMAGE_V1
+    // GET-only sample preview: Landing defaults contain no image ID, so the
+    // existing media-ID replacement loop cannot display a real photo there.
+    // Reuse one *existing, readable* CMS image; NEVER persist this into pages.
+    if ($method === 'GET' && ($type ?? '') === 'landing'
+        && in_array($variant ?? '', ['product', 'event', 'proof', 'overlay'], true)
+        && isset($sampleImages) && $sampleImages !== []) {
+        $landingProps =& $document['sections'][0]['components'][0]['props'];
+        $existingId = $landingProps['image']['id'] ?? null;
+        if (!is_string($existingId) || !\ExpertsAcademy\Studio\Uuid::isValid($existingId)) {
+            $landingProps['image'] = [
+                'id' => (string) $sampleImages[0],
+                'alt' => $locale === 'fa'
+                    ? 'تصویر نمونه از کتابخانه رسانه'
+                    : 'Sample photo from the CMS media library',
+            ];
+        }
+        unset($landingProps);
+    }
+
     (new Validator())->assert($document);
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store');
     header('Content-Security-Policy: ' . Renderer::policy());
     $base = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
+    // EA_PREVIEW_CSS_VERSION_V2_20261206: content hash prevents stale preview CSS.
+    $eaPreviewCssFile = dirname(__DIR__) . '/asset_site/css/cms-pages.css';
+    $eaPreviewCssHash = is_readable($eaPreviewCssFile) ? hash_file('sha256', $eaPreviewCssFile) : false;
+    $eaPreviewCssUrl = $base . '/asset_site/css/cms-pages.css';
+    if (is_string($eaPreviewCssHash)) {
+        $eaPreviewCssUrl .= '?v=' . substr($eaPreviewCssHash, 0, 16);
+    }
     $html = (new Renderer((new MediaRepository())->resolverFor($document)))->document(
         $document,
-        $base . '/asset_site/css/cms-pages.css',
+        $eaPreviewCssUrl,
         $base . '/asset_site/js/cms-runtime.js',
         '',
         false // Component preview should show the selected component, not a second shared footer.

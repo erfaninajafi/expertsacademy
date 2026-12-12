@@ -7,7 +7,12 @@ $e = $ctx['e'];
 $variant = $ctx['variant'];
 $tag = 'h' . $ctx['headingLevel'];
 $items = is_array($p['items'] ?? null) ? $p['items'] : [];
-$tiers = ['strategic' => 'Strategic', 'programme' => 'Programme', 'community' => 'Community'];
+$tiers = ($ctx['locale'] ?? 'en') === 'fa' ? ['strategic' => 'راهبردی', 'programme' => 'برنامه‌ای', 'community' => 'اجتماعی'] : ['strategic' => 'Strategic', 'programme' => 'Programme', 'community' => 'Community'];
+$name = static function (array $partner) use ($e): string {
+    $label = $e($partner['name'] ?? '');
+    $href = trim((string) ($partner['href'] ?? ''));
+    return $href !== '' ? '<a href="' . $e($href) . '">' . $label . '</a>' : $label;
+};
 $grouped = [];
 foreach ($items as $item) {
     $grouped[(string) ($item['tier'] ?? 'community')][] = $item;
@@ -34,7 +39,7 @@ foreach ($items as $item) {
                     <h3 class="cms-partners__tier-title"><?= $e($tiers[$tier] ?? $tier) ?></h3>
                     <ul>
                         <?php foreach ($partners as $partner): ?>
-                            <li><strong><?= $e($partner['name'] ?? '') ?></strong><span><?= $e($partner['description'] ?? '') ?></span></li>
+                            <li><strong><?= $name($partner) ?></strong><span><?= $e($partner['description'] ?? '') ?></span></li>
                         <?php endforeach; ?>
                     </ul>
                 </section>
@@ -44,11 +49,11 @@ foreach ($items as $item) {
         <ul class="cms-partners__list">
             <?php foreach ($items as $partner): ?>
                 <?php $image = isset($partner['image']['id']) ? $ctx['media']($partner['image']['id']) : null; ?>
-                <li class="cms-partners__item">
+                <li class="cms-partners__item<?= $image !== null ? ' cms-partners__item--with-logo' : '' ?>">
                     <?php if ($image !== null): ?><span class="cms-partners__logo"><?= Partial::figure($image, (string) ($partner['image']['alt'] ?? ($partner['name'] ?? '')), 'cms-partners__figure') ?></span><?php endif; ?>
-                    <span class="cms-partners__name"><?= $e($partner['name'] ?? '') ?></span>
+                    <div class="cms-partners__details"><span class="cms-partners__name"><?= $name($partner) ?></span>
                     <?php if ($variant !== 'strip' && !empty($partner['description'])): ?><span class="cms-partners__copy"><?= $e($partner['description']) ?></span><?php endif; ?>
-                    <span class="cms-partners__badge"><?= $e($tiers[$partner['tier'] ?? 'community'] ?? '') ?></span>
+                    <span class="cms-partners__badge"><?= $e($tiers[$partner['tier'] ?? 'community'] ?? '') ?></span></div>
                 </li>
             <?php endforeach; ?>
         </ul>

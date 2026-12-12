@@ -71,8 +71,257 @@ const landingVisualControlHelp: Record<string, string> = {
   landingTitleSize: 'اگر عنوان انگلیسی در کادر کوچک بد می‌شکند، این گزینه را روی «متعادل و خواناتر» بگذارید.',
 };
 
+
+// EA_COMPONENT_PARAMETER_UPGRADE_V1
+const parameterLabels: Record<string, string> = {
+  "mediaTextImageSize": "اندازه تصویر نسبت به متن",
+  "mediaTextImageAspect": "نسبت ابعاد تصویر",
+  "mediaTextImageFit": "نحوه نمایش تصویر",
+  "galleryColumns": "حداکثر تعداد ستون‌ها (فقط طرح Grid)",
+  "galleryImageAspect": "نسبت ابعاد عکس‌های گالری",
+  "galleryImageFit": "نحوه نمایش عکس‌های گالری",
+  "cardColumns": "حداکثر تعداد ستون‌های کارت‌ها",
+  "cardGap": "فاصله بین کارت‌ها",
+  "cardDensity": "فضای داخلی کارت‌ها",
+  "typeHeadingSize": "اندازه عنوان اصلی",
+  "typeHeadingWeight": "ضخامت عنوان اصلی",
+  "typeBodySize": "اندازه متن توضیحات",
+  "typeLineHeight": "فاصله خطوط متن",
+  "typeReadingWidth": "حداکثر عرض متن",
+  "buttonSize": "اندازه دکمه‌ها",
+  "buttonShape": "شکل گوشه دکمه‌ها",
+  "buttonWidth": "عرض دکمه‌ها",
+  "buttonAlign": "تراز دکمه‌ها",
+  "buttonPrimaryStyle": "ظاهر دکمه اصلی",
+  "buttonSecondaryStyle": "ظاهر دکمه ثانویه",
+  "surfacePreset": "رنگ و پس‌زمینه کامپوننت",
+  "surfaceText": "کنتراست متن توضیحات",
+  "overlayStrength": "تیرگی روی تصویر پس‌زمینه",
+  "backgroundImage": "تصویر پس‌زمینه مستقل (Overlay)",
+  "panelBorder": "حاشیه قاب کامپوننت",
+  "panelRadius": "گردی گوشه‌های قاب",
+  "panelShadow": "سایه قاب کامپوننت",
+  "panelPadding": "فاصله داخلی قاب",
+  "panelMargin": "فاصله خارجی عمودی قاب",
+  "cardHover": "افکت کارت هنگام عبور ماوس",
+  "buttonHover": "افکت دکمه هنگام عبور ماوس",
+  "imageHover": "افکت تصویر هنگام عبور ماوس"
+};
+const parameterOptions: Record<string, string> = {
+  "balanced": "متعادل (۵۰٪)",
+  "compact": "کوچک (۳۵٪)",
+  "large": "بزرگ (۶۵٪)",
+  "full": "تمام‌عرض",
+  "landscape": "افقی (۴:۳)",
+  "wide": "عریض (۱۶:۹)",
+  "square": "مربع (۱:۱)",
+  "portrait": "عمودی (۳:۴)",
+  "cover": "پر کردن کادر (با برش)",
+  "contain": "نمایش کامل (بدون برش)",
+  "auto": "خودکار",
+  "2": "۲ ستون",
+  "3": "۳ ستون",
+  "4": "۴ ستون",
+  "1": "۱ ستون",
+  "default": "پیش‌فرض (طرح فعلی)",
+  "tight": "کم",
+  "regular": "استاندارد سیستم طراحی",
+  "airy": "زیاد",
+  "dense": "فشرده",
+  "spacious": "جادار",
+  "type-small": "کوچک",
+  "type-medium": "متوسط",
+  "type-large": "بزرگ",
+  "type-normal": "معمولی (۴۰۰)",
+  "type-semibold": "نیمه‌ضخیم (۶۰۰)",
+  "type-bold": "ضخیم (۷۰۰)",
+  "type-tight": "کم (۱٫۵)",
+  "type-comfortable": "راحت (۱٫۸)",
+  "type-relaxed": "زیاد (۲٫۱)",
+  "type-narrow": "باریک",
+  "type-standard": "استاندارد سیستم طراحی",
+  "type-wide": "تمام عرض موجود",
+  "btn-small": "کوچک",
+  "btn-medium": "متوسط",
+  "btn-large": "بزرگ",
+  "btn-square": "گوشه صاف",
+  "btn-rounded": "گرد مطابق سیستم طراحی",
+  "btn-pill": "قرصی",
+  "btn-full": "تمام‌عرض",
+  "btn-start": "ابتدای سطر",
+  "btn-center": "وسط",
+  "btn-end": "انتهای سطر",
+  "btn-solid": "توپر",
+  "btn-outline": "خطی",
+  "surface-light": "روشن",
+  "surface-soft": "ملایم از رنگ برند",
+  "surface-gradient": "گرادیان ملایم",
+  "surface-dark": "تیره",
+  "surface-strong": "کنتراست بیشتر",
+  "overlay-60": "۶۰٪",
+  "overlay-75": "۷۵٪",
+  "overlay-90": "۹۰٪",
+  "panel-border-none": "بدون حاشیه",
+  "panel-border-line": "خط ظریف",
+  "panel-border-accent": "خط رنگ برند",
+  "panel-radius-none": "صاف",
+  "panel-radius-small": "گردی کم",
+  "panel-radius-medium": "گردی متوسط",
+  "panel-radius-large": "گردی زیاد",
+  "panel-shadow-none": "بدون سایه",
+  "panel-shadow-soft": "سایه ملایم",
+  "panel-shadow-strong": "سایه برجسته",
+  "panel-pad-none": "بدون فاصله",
+  "panel-pad-small": "کم",
+  "panel-pad-medium": "متوسط",
+  "panel-pad-large": "زیاد",
+  "panel-margin-none": "بدون فاصله",
+  "panel-margin-small": "کم",
+  "panel-margin-medium": "متوسط",
+  "panel-margin-large": "زیاد",
+  "hover-none": "بدون افکت حرکتی",
+  "hover-lift": "حرکت ملایم به بالا",
+  "hover-shadow": "سایه برجسته",
+  "hover-outline": "حاشیه رنگ برند",
+  "hover-brightness": "تیرگی ملایم",
+  "hover-zoom": "بزرگ‌نمایی ملایم"
+};
+const parameterHelp: Record<string, string> = {
+  "mediaTextImageSize": "در فضای باریک، تصویر و متن زیر هم قرار می‌گیرند. ترتیب از واریانت انتخابی پیروی می‌کند.",
+  "galleryColumns": "در عرض کم تعداد ستون‌ها خودکار کاهش می‌یابد. این تنظیم در طرح Strip اثری ندارد.",
+  "cardColumns": "فقط در واریانت‌های کارتی/Grid/Tiers (و Compact در Feature Grid). در عرض کم، تعداد ستون‌ها خودکار کاهش می‌یابد.",
+  "cardGap": "فقط در طرح کارتی؛ فاصله از مقدار سیستم طراحی محاسبه می‌شود.",
+  "cardDensity": "فقط در طرح کارتی؛ فضای داخلی محتوای کارت را تغییر می‌دهد، نه اندازه یا تعداد تصاویر.",
+  "typeHeadingSize": "اندازه عنوان اصلی را متناسب با فضای موجود تغییر می‌دهد؛ سطح معنایی H1 تا H6 ثابت می‌ماند.",
+  "typeHeadingWeight": "وزن واقعی به فونت‌های نصب‌شده بستگی دارد.",
+  "typeBodySize": "فقط متن توضیحات یا محتوای اصلی؛ اندازه‌های صریح داخل ویرایشگر متن حفظ می‌شوند.",
+  "typeLineHeight": "فاصله خطوط متن توضیحات؛ عنوان و دکمه‌ها تغییر نمی‌کنند.",
+  "typeReadingWidth": "حداکثر عرض متن، نه عرض کل کامپوننت. در Rich Text دو ستونه عمداً غیرفعال است.",
+  "buttonSize": "فقط دکمه‌های لینک‌دار این کامپوننت؛ حداقل ارتفاع ۴۴ پیکسل در حالت کوچک.",
+  "buttonShape": "گرد مطابق سیستم طراحی از شعاع متوسط سیستم مرکزی پیروی می‌کند.",
+  "buttonWidth": "تمام‌عرض هر دکمه را در عرض گروه خود نمایش می‌دهد؛ در این حالت تراز افقی اثر ندارد.",
+  "buttonAlign": "تراز نسبت به گروه دکمه و جهت زبان. در CTA، تراز صریح گروه را به سطر مستقل منتقل می‌کند.",
+  "buttonPrimaryStyle": "فقط ظاهر لینک اصلی، نه آدرس یا عملکرد آن؛ دکمه ارسال فرم تغییر نمی‌کند.",
+  "buttonSecondaryStyle": "فقط در صورت وجود لینک ثانویه. در Landing فرم انتظار بدون گروه لینک، این تنظیم اثری ندارد.",
+  "surfacePreset": "پیش‌فرض ظاهر قبلی را حفظ می‌کند. ترکیب‌های آماده رنگ متن و لینک‌ها را هم هماهنگ می‌کنند؛ گرادیان و رنگ ملایم از رنگ‌های مرکزی استفاده می‌کنند.",
+  "surfaceText": "فقط همراه پس‌زمینه انتخابی غیرپیش‌فرض؛ توضیحات را هم‌رنگ متن اصلی می‌کند.",
+  "overlayStrength": "فقط در واریانت Overlay از Cinematic Hero؛ درصد بیشتر یعنی تصویر تیره‌تر و متن خواناتر.",
+  "backgroundImage": "فقط در واریانت Overlay. اگر انتخاب نشود، تصویر اصلی کامپوننت استفاده می‌شود.",
+  "panelBorder": "فقط حاشیه بیرونی قاب؛ رنگ خط از سیستم طراحی گرفته می‌شود.",
+  "panelRadius": "گردی قاب از سیستم طراحی مرکزی؛ گردی دکمه و تصویر مستقل است.",
+  "panelShadow": "سایه مستقل قاب، بدون تغییر سایه کارت‌های داخلی.",
+  "panelPadding": "فاصله بین محتوا و لبه قاب؛ از فاصله مرکزی کارت و عرض صفحه محاسبه می‌شود.",
+  "panelMargin": "فاصله عمودی بیرون قاب، جدا از فاصله بین سکشن‌ها. مقدار از فاصله مرکزی محاسبه می‌شود."
+};
+
+// EA_COMPONENT_PARAMETER_UPGRADE_V8: UI-only applicability; never prune saved props.
+const cardVariants: Record<string, readonly string[]> = {
+  'feature-grid': ['cards', 'compact'], 'course-list': ['grid'],
+  services: ['cards'], team: ['grid'], resources: ['cards'], pricing: ['tiers'],
+};
+const nonCardVariants: Record<string, readonly string[]> = {
+  'course-list': ['list'], services: ['numbered', 'list'], team: ['list', 'spotlight', 'editorial'],
+  resources: ['list', 'rows'], pricing: ['comparison', 'spotlight'],
+};
+const cardControls = ['cardColumns', 'cardGap', 'cardDensity', 'cardHover'];
+const linkButtonControls = ['buttonHover', 'buttonSize', 'buttonShape', 'buttonWidth', 'buttonAlign', 'buttonPrimaryStyle', 'buttonSecondaryStyle'];
+const landingFormVariants = ['waitlist', 'split-form', 'form-first'];
+
+// Unknown variants stay editable. Only known renderer restrictions are hidden.
+export function isVariantFieldVisible(type: string, variant: string, key: string, props?: Readonly<Record<string, unknown>>): boolean {
+  if (!variant) return true;
+  if (Object.prototype.hasOwnProperty.call(cardVariants, type) && cardControls.includes(key)) {
+    return cardVariants[type].includes(variant) || !(nonCardVariants[type] ?? []).includes(variant);
+  }
+  if (type === 'gallery' && key === 'galleryColumns' && variant === 'strip') return false;
+  if (type === 'rich-text' && key === 'typeReadingWidth' && variant === 'two-column') return false;
+  if (type === 'hero-cinematic') {
+    if (['backgroundImage', 'overlayStrength'].includes(key) && ['split', 'minimal'].includes(variant)) return false;
+    if (['image', 'badge'].includes(key) && variant === 'minimal') return false;
+  }
+  if (type === 'landing') {
+    if (['image', 'landingImageSize', 'landingImageAspect', 'landingImageFit'].includes(key) && [...landingFormVariants, 'minimal'].includes(variant)) return false;
+    if (['landingImageSize', 'landingImageAspect'].includes(key) && variant === 'overlay') return false;
+    if (linkButtonControls.includes(key) && variant === 'waitlist') return false;
+  }
+  if (props) {
+    if (key === 'buttonAlign' && props.buttonWidth === 'btn-full') return false;
+    if (key === 'surfaceText' && !['surface-light', 'surface-soft', 'surface-gradient', 'surface-dark'].includes(String(props.surfacePreset ?? 'default'))) return false;
+  }
+  return true;
+}
+
+export function isVisualParameter(key: string): boolean {
+  return [parameterLabels, heroImageControlLabels, landingVisualControlLabels].some((labels) => Object.prototype.hasOwnProperty.call(labels, key));
+}
+
+export function visualParameterLabel(key: string): string {
+  return parameterLabels[key] ?? heroImageControlLabels[key] ?? landingVisualControlLabels[key] ?? key;
+}
+
+export function visualParameterOption(key: string, option: string): string {
+  return Object.prototype.hasOwnProperty.call(parameterLabels, key)
+    ? (parameterOptions[option] ?? option)
+    : (landingVisualControlOptions[key]?.[option] ?? heroImageControlOptions[key]?.[option] ?? option);
+}
+
+export function visualParameterHelp(key: string): string | undefined {
+  return parameterHelp[key] ?? landingVisualControlHelp[key] ?? heroImageControlHelp[key];
+}
+
+export function readPresetObject(raw: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown> : null;
+  } catch { return null; }
+}
+
+export function updatePresetParameter(raw: string, key: string, value: string): string {
+  const props = readPresetObject(raw);
+  if (!props || !isVisualParameter(key)) return raw;
+  return JSON.stringify({ ...props, [key]: value }, null, 2);
+}
+// END EA_COMPONENT_PARAMETER_UPGRADE_V8
+
+// EA_COMPONENT_PARAMETER_UPGRADE_V9: grouping and search shared with future editors.
+export const visualParameterGroups = [
+  { id: 'media', label: 'تصویر و رسانه' },
+  { id: 'cards', label: 'کارت‌ها و ستون‌بندی' },
+  { id: 'typography', label: 'تایپوگرافی و خوانایی متن' },
+  { id: 'buttons', label: 'دکمه‌ها' },
+  { id: 'surface', label: 'رنگ و پس‌زمینه' },
+  { id: 'frame', label: 'قاب، سایه و فاصله‌گذاری' },
+  { id: 'other', label: 'سایر تنظیمات ظاهری' },
+] as const;
+
+export function visualParameterGroup(key: string): typeof visualParameterGroups[number]['id'] {
+  if (key === 'galleryColumns' || key.startsWith('card')) return 'cards';
+  if (key === 'landingTitleSize' || key.startsWith('type')) return 'typography';
+  if (key.startsWith('button')) return 'buttons';
+  if (key.startsWith('surface') || key === 'backgroundImage' || key === 'overlayStrength') return 'surface';
+  if (key.startsWith('panel')) return 'frame';
+  if (/^(image|landingImage|mediaTextImage|galleryImage)/.test(key)) return 'media';
+  return 'other';
+}
+
+export function matchesParameterSearch(query: string, ...parts: string[]): boolean {
+  const normalize = (value: string) => value.toLowerCase().replace(/ي|ى/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200d]/g, ' ').replace(/\s+/g, ' ').trim();
+  const text = normalize(parts.join(' '));
+  return normalize(query).split(' ').every((token) => text.includes(token));
+}
+
+// Reset only the requested visual property. Never reconstruct the whole preset.
+export function resetVisualParameter(raw: string, key: string, defaults: Readonly<Record<string, unknown>>): string {
+  const props = readPresetObject(raw);
+  if (!props || !isVisualParameter(key) || !Object.prototype.hasOwnProperty.call(defaults, key)) return raw;
+  return JSON.stringify({ ...props, [key]: defaults[key] }, null, 2);
+}
+// END EA_COMPONENT_PARAMETER_UPGRADE_V9
+
 const label = (path: string): string => {
   const leaf = path.split('.').pop() ?? path;
+  if (parameterLabels[leaf]) return parameterLabels[leaf];
   if (landingVisualControlLabels[leaf]) return landingVisualControlLabels[leaf];
   if (heroImageControlLabels[leaf]) return heroImageControlLabels[leaf];
   return fieldLabel(leaf.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' '));
@@ -376,24 +625,29 @@ export function Field({ schema, value, path, onChange, media, onUpload }: FieldP
             فقط برای داشتن تصویر اختصاصی از این قسمت استفاده کنید.
           </p>
         )}
+        {path.split('.').pop() === 'backgroundImage' && <p className="mb-2 text-xs leading-5 text-slate-600">{parameterHelp.backgroundImage}</p>}
         <MediaField value={value} path={path} onChange={onChange} media={media} onUpload={onUpload} />
       </div>
     );
   }
   if (schema.type === 'enum') {
+    const parameterKey = path.split('.').pop() ?? '';
+    const parameterControl = Boolean(parameterLabels[parameterKey]);
+    const selected = parameterControl && (typeof value !== 'string' || !schema.values.includes(value)) ? schema.values[0] : (typeof value === 'string' ? value : '');
     return (
       <div>
         <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-600">{label(path)}</label>
         <select
           id={id}
           className={inputClass}
-          value={typeof value === 'string' ? value : ''}
+          value={selected}
           onChange={(event) => onChange(event.target.value)}
         >
           {schema.values.map((option) => (
-            <option key={option} value={option}>{landingVisualControlOptions[path.split('.').pop() ?? '']?.[option] ?? (heroImageControlOptions[path.split('.').pop() ?? '']?.[option] ?? option)}</option>
+            <option key={option} value={option}>{parameterControl ? (parameterOptions[option] ?? option) : (parameterKey === 'countdownOffset' ? `UTC${option}${option === '+03:30' ? ' (تهران)' : ''}` : parameterKey === 'calcOperation' ? (({'percentage-of': 'محاسبه درصد یک مقدار', 'discount-price': 'قیمت پس از تخفیف', 'multiply-values': 'ضرب دو مقدار', 'average-values': 'میانگین دو مقدار'} as Record<string, string>)[option] ?? option) : (landingVisualControlOptions[parameterKey]?.[option] ?? heroImageControlOptions[parameterKey]?.[option] ?? option))}</option>
           ))}
         </select>
+        {parameterControl && parameterHelp[parameterKey] && <p className="mt-1 text-xs leading-5 text-slate-600">{parameterHelp[parameterKey]}</p>}
         {landingVisualControlHelp[path.split('.').pop() ?? ''] && (
           <p className="mt-1 text-xs leading-5 text-slate-600">{landingVisualControlHelp[path.split('.').pop() ?? '']}</p>
         )}
@@ -406,12 +660,13 @@ export function Field({ schema, value, path, onChange, media, onUpload }: FieldP
   if (schema.type === 'text' || schema.type === 'richtext') {
     return <LongTextField kind={schema.type} maxLength={schema.max} value={value} path={path} onChange={onChange} media={media} onUpload={onUpload} />;
   }
+  const leaf = path.split('.').pop() ?? '';
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-600">{label(path)}</label>
       <input
         id={id}
-        type={schema.type === 'url' ? 'text' : 'text'}
+        type={leaf === 'countdownDate' ? 'date' : leaf === 'countdownTime' ? 'time' : 'text'}
         inputMode={schema.type === 'url' ? 'url' : undefined}
         maxLength={schema.type === 'string' ? schema.max : undefined}
         className={inputClass}

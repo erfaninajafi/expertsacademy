@@ -5,6 +5,8 @@ type Props = {
   dirty: boolean;
   saving: boolean;
   conflict: boolean;
+  paused?: boolean;
+  recovering?: boolean;
 };
 
 // Display the server's timestamp without inventing a time-zone conversion.
@@ -13,11 +15,13 @@ function recordedTime(value: string | null | undefined): string {
   return value.replace('T', ' ').replace(/-/g, '/').slice(0, 16);
 }
 
-export function PageStatusSummary({ page, dirty, saving, conflict }: Props) {
+export function PageStatusSummary({ page, dirty, saving, conflict, paused, recovering }: Props) {
   const draftStatus = conflict
     ? 'تداخل نسخه؛ نیاز به بررسی'
     : saving
       ? 'در حال ذخیره…'
+      : recovering ? 'پیش‌نویس محلی در انتظار بررسی'
+      : paused ? 'ذخیره خودکار متوقف؛ نیاز به بررسی'
       : dirty
         ? 'تغییرات ذخیره‌نشده'
         : page?.draftRevision
@@ -28,7 +32,7 @@ export function PageStatusSummary({ page, dirty, saving, conflict }: Props) {
     ? 'bg-red-100 text-red-800'
     : saving
       ? 'bg-indigo-100 text-indigo-800'
-      : dirty
+      : dirty || recovering || paused
         ? 'bg-amber-100 text-amber-800'
         : page?.draftRevision
           ? 'bg-emerald-100 text-emerald-800'

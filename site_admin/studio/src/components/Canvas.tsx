@@ -24,11 +24,13 @@ interface Props {
   definitions: Map<string, ComponentDefinition>;
   canEdit: boolean;
   device: Device;
+  activeSectionId: string | null;
   media?: MediaItem[];
   onUpload?: (file: File, alt: string) => Promise<void>;
   busy?: boolean;
   onAddComponent: (sectionId: string) => void;
   onInspectSection: (section: PageSection) => void;
+  onInspectComponent: (id: string, sectionId: string) => void;
 }
 
 function SectionCard({
@@ -38,11 +40,13 @@ function SectionCard({
   definitions,
   canEdit,
   device,
+  activeSectionId,
   media,
   onUpload,
   busy,
   onAddComponent,
   onInspectSection,
+  onInspectComponent,
 }: {
   section: PageSection;
   index: number;
@@ -50,15 +54,16 @@ function SectionCard({
   definitions: Map<string, ComponentDefinition>;
   canEdit: boolean;
   device: Device;
+  activeSectionId: string | null;
   media?: MediaItem[];
   onUpload?: (file: File, alt: string) => Promise<void>;
   busy?: boolean;
   onAddComponent: (sectionId: string) => void;
   onInspectSection: (section: PageSection) => void;
+  onInspectComponent: (id: string, sectionId: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id, disabled: !canEdit });
   const selected = useEditor((state) => state.selected);
-  const select = useEditor((state) => state.select);
   const removeSection = useEditor((state) => state.removeSection);
   const moveSection = useEditor((state) => state.moveSection);
   const [collapsed, setCollapsed] = useState(false);
@@ -69,6 +74,8 @@ function SectionCard({
   return (
     <article
       ref={setNodeRef}
+      data-ea-canvas-section="v1"
+      data-active={activeSectionId === section.id ? 'true' : 'false'}
       style={{
         transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
         transition,
@@ -77,7 +84,7 @@ function SectionCard({
       className={`rounded-xl border border-slate-200 bg-white shadow-sm ${section.visibility.devices.includes(device) ? '' : 'opacity-50'}`}
       aria-label={`بخش ${index + 1}: ${sectionLabel(section.label)}`}
     >
-      <header className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-3 py-2">
+      <header data-ea-canvas-header="v1" className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-3 py-2">
         <button
           type="button"
           className="cursor-grab rounded p-1 text-slate-600 hover:bg-slate-100 hover:text-slate-700"
@@ -92,9 +99,8 @@ function SectionCard({
         <button
           type="button"
           onClick={() => onInspectSection(section)}
-          {...listeners}
-          className="flex-1 truncate text-right text-sm font-semibold text-slate-800 hover:text-indigo-700 cursor-grab active:cursor-grabbing select-none touch-none"
-         title="برای جابه‌جایی بخش، عنوان را بکشید؛ برای تنظیمات، کلیک کنید"
+          className="ea-canvas-section-title flex-1 min-w-0 text-right text-sm font-semibold text-slate-800 hover:text-indigo-700"
+          title="تنظیمات بخش"
         >
           {sectionLabel(section.label) || `بخش ${index + 1}`}
         </button>
@@ -133,7 +139,7 @@ function SectionCard({
           type="button"
           disabled={!canEdit}
           onClick={() => { setCollapsed(false); onAddComponent(section.id); }}
-          className="rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:border-indigo-400 hover:text-indigo-700 disabled:opacity-40"
+          className="ea-canvas-add rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700 hover:border-indigo-400 disabled:opacity-40"
         >افزودن بلوک</button>
         <button
           type="button"
@@ -158,20 +164,20 @@ function SectionCard({
           const active = selected === component.id;
           const hidden = !component.visibility.devices.includes(device) || component.responsive[device]?.hide === true;
           return (
-            <li key={component.id} className={`${active ? 'bg-indigo-50' : 'hover:bg-slate-50'} ${hidden ? 'opacity-60' : ''}`}>
-              <div className="flex items-center gap-2 px-3 py-2">
+            <li key={component.id} data-ea-canvas-block="v1" data-active={active ? 'true' : 'false'} className={`${active ? 'bg-indigo-50' : 'hover:bg-slate-50'} ${hidden ? 'opacity-60' : ''}`}>
+              <div data-ea-canvas-block-row="v1" className="flex items-center gap-2 px-3 py-2">
               <span className="w-6 text-center text-[10px] font-semibold text-slate-600">{position + 1}</span>
               <button
                 type="button"
-                onClick={() => select(component.id)}
+                onClick={() => onInspectComponent(component.id, section.id)}
                 className="min-w-0 flex-1 text-right"
                 aria-current={active ? 'true' : undefined}
               >
-                <span className="block truncate text-sm font-medium text-slate-800">
+                <span className="block break-words text-sm font-medium text-slate-800">
                   {definition?.label ?? component.type}
                 </span>
-                <span className="block truncate text-[11px] text-slate-600">
-                  {variantLabel(component.variant)} · {definition?.label ?? component.type}
+                <span className="block break-words text-[11px] text-slate-600">
+                  {variantLabel(component.variant)}
                 </span>
                 {hidden && (
                   <span className="mt-0.5 inline-block rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
@@ -179,7 +185,7 @@ function SectionCard({
                   </span>
                 )}
               </button>
-              <div className="flex items-center gap-0.5">
+              <div data-ea-canvas-block-actions="v1" className="flex items-center gap-0.5">
                 <button
                   type="button"
                   aria-label="جابه‌جایی کامپوننت به بالا"
@@ -242,11 +248,13 @@ export function Canvas({
   definitions,
   canEdit,
   device,
+  activeSectionId,
   media,
   onUpload,
   busy,
   onAddComponent,
   onInspectSection,
+  onInspectComponent,
 }: Props) {
   const reorderSections = useEditor((state) => state.reorderSections);
   const addSection = useEditor((state) => state.addSection);
@@ -266,6 +274,7 @@ export function Canvas({
   return (
     <div className="grid gap-2">
     <section
+      data-ea-canvas="v1"
       aria-label="بخش‌های صفحه"
       data-device={device}
       style={{ maxWidth: device === 'tablet' ? '834px' : device === 'mobile' ? '390px' : '100%' }}
@@ -281,6 +290,8 @@ export function Canvas({
               definitions={definitions}
               canEdit={canEdit}
               device={device}
+              activeSectionId={activeSectionId}
+              onInspectComponent={onInspectComponent}
               media={media}
               onUpload={onUpload}
               busy={busy}

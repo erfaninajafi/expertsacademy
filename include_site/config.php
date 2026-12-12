@@ -1,9 +1,9 @@
 <?php
 
-$dbserver = '127.0.0.1';
+$dbserver = 'localhost';
 $dbname = 'expertsacademy_dev';
-$dbusername = 'experts_admin';
-$dbpassword = 'experts_password';
+$dbusername = 'root';
+$dbpassword = '';
 
 $language = array('1' => 'fa','2' => 'en');
 $language_count = count($language);

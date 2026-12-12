@@ -11,7 +11,7 @@ final class PageDocument
 {
     public const SCHEMA_VERSION = 1;
     /** Raised with the Phase 2 catalogue so a full component sample still validates. */
-    public const MAX_SECTIONS = 220;
+    public const MAX_SECTIONS = 240;
     public const MAX_COMPONENTS_PER_SECTION = 24;
 
     /** @return array<string,mixed> */

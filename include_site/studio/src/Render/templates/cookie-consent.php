@@ -11,6 +11,10 @@ $uid = 'cms-cookie-options-' . (string) ($ctx['uid'] ?? 'default');
 // Keep existing content configuration. Translate only built-in English defaults.
 $acceptLabel = (string) ($p['acceptLabel'] ?? 'Accept analytics');
 $settingsLabel = (string) ($p['settingsLabel'] ?? 'Settings');
+$message = (string) ($p['message'] ?? '');
+if ($fa && $message === 'We use essential cookies to run this site and optional analytics to improve it.') {
+    $message = 'برای عملکرد سایت از کوکی‌های ضروری استفاده می‌کنیم. کوکی‌های آماری اختیاری هستند و تنها با رضایت شما فعال می‌شوند.';
+}
 if ($fa && $acceptLabel === 'Accept analytics') {
     $acceptLabel = 'پذیرش کوکی‌های آماری';
 }
@@ -44,7 +48,7 @@ $labels = $fa ? [
 <div class="cms-cookie cms-cookie--<?= $e($variant) ?>" data-cms-cookie-consent data-cms-consent-state="new"
      role="region" aria-label="<?= $e($labels['region']) ?>">
     <div class="cms-cookie__banner" data-cms-cookie-banner>
-        <p class="cms-cookie__message"><?= nl2br($e($p['message'] ?? '')) ?></p>
+        <p class="cms-cookie__message"><?= nl2br($e($message)) ?></p>
         <div class="cms-cookie__actions">
             <button type="button" class="cms-button cms-button--primary" data-cms-cookie-action="accept"><?= $e($acceptLabel) ?></button>
             <button type="button" class="cms-button cms-button--ghost" data-cms-cookie-action="reject"><?= $e($labels['reject']) ?></button>

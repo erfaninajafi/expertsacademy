@@ -141,6 +141,7 @@ interface PublishingProps {
   checks: import('../types').QualityChecks | null;
   document: import('../types').PageDocument | null;
   canPublish: boolean;
+  canUnpublish: boolean;
   canArchive: boolean;
   canRoute: boolean;
   previewUrl: string | null;
@@ -198,7 +199,7 @@ export function PublishingDialog(props: PublishingProps) {
             </p>}
             <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
               {(status === 'published' || status === 'scheduled') && (
-                <button type="button" disabled={busy || !props.canPublish} onClick={() => void props.onUnpublish()}
+                <button type="button" disabled={busy || dirty || !props.canUnpublish} onClick={() => void props.onUnpublish()}
                   className="rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-40">لغو انتشار</button>
               )}
               {/* EA_STAGE19_ARCHIVE_IN_PUBLISH_V5: controlled archive action within publish review */}
@@ -211,7 +212,7 @@ export function PublishingDialog(props: PublishingProps) {
                   className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
                 >بایگانی صفحه</button>
               )}
-              <button type="button" disabled={busy} onClick={() => void props.onPreviewLink()}
+              <button type="button" disabled={busy || dirty} onClick={() => void props.onPreviewLink()}
                 className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">کپی لینک پیش‌نمایش</button>
             </div>
             {props.previewUrl && <p dir="ltr" data-testid="preview-url" className="break-all rounded-lg bg-slate-50 p-2 text-left text-[11px] text-slate-600">{props.previewUrl}</p>}
@@ -257,7 +258,7 @@ export function PublishingDialog(props: PublishingProps) {
                   maxLength={255} placeholder={`/${props.locale}/courses/example`}
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
                 <span className="mt-1 block text-[11px] font-normal leading-5 text-slate-500">ابتدا ذخیره کنید؛ برای صفحه منتشرشده، تغییر نشانی تا لغو انتشار ممکن نیست.</span>
-                <button type="button" disabled={busy || status === 'published' || status === 'scheduled'}
+                <button type="button" disabled={busy || dirty || status === 'published' || status === 'scheduled'}
                   onClick={() => void props.onPublicPath(fullPathValue.trim() || null)}
                   className="mt-2 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-semibold text-indigo-700 disabled:opacity-40">ذخیره آدرس عمومی</button>
               </label>
@@ -266,7 +267,7 @@ export function PublishingDialog(props: PublishingProps) {
                   maxLength={120} placeholder="course-launch"
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
                 <span className="mt-1 block text-[11px] font-normal leading-5 text-slate-500">از حروف انگلیسی کوچک، عدد و خط تیره استفاده کنید.</span>
-                <button type="button" disabled={busy} onClick={() => void props.onRoute(slugValue.trim())}
+                <button type="button" disabled={busy || dirty} onClick={() => void props.onRoute(slugValue.trim())}
                   className="mt-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40">ذخیره نامک</button>
               </label>
             </div>

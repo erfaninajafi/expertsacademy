@@ -7,7 +7,9 @@ $e = $ctx['e'];
 $variant = $ctx['variant'];
 $tag = 'h' . $ctx['headingLevel'];
 $uid = 'tabs-' . $ctx['uid'];
-$items = is_array($p['items'] ?? null) ? $p['items'] : [];
+$items = is_array($p['items'] ?? null) ? array_values($p['items']) : [];
+$fa = ($ctx['locale'] ?? 'en') === 'fa';
+$groupLabel = trim((string) ($p['heading'] ?? '')) ?: ($fa ? 'زبانه‌های محتوا' : 'Content tabs');
 ?>
 <div class="cms-tabs cms-tabs--<?= $e($variant) ?>">
     <?php if (!empty($p['heading']) || !empty($p['intro'])): ?>
@@ -25,16 +27,16 @@ $items = is_array($p['items'] ?? null) ? $p['items'] : [];
 
     <div class="cms-tabs__control">
         <?php foreach ($items as $index => $item): ?>
-            <input class="cms-tabs__input" type="radio" name="<?= $e($uid) ?>" id="<?= $e($uid . '-' . $index) ?>" <?= $index === 0 ? 'checked' : '' ?>>
+            <input class="cms-tabs__input" type="radio" name="<?= $e($uid) ?>" id="<?= $e($uid . '-' . $index) ?>" aria-controls="<?= $e($uid . '-panel-' . $index) ?>" <?= $index === 0 ? 'checked' : '' ?>>
         <?php endforeach; ?>
-        <div class="cms-tabs__nav" role="group" aria-label="<?= $e($p['heading'] ?? 'Tabs') ?>">
+        <div class="cms-tabs__nav" role="group" aria-label="<?= $e($groupLabel) ?>">
             <?php foreach ($items as $index => $item): ?>
-                <label class="cms-tabs__label" for="<?= $e($uid . '-' . $index) ?>"><?= $e($item['label'] ?? '') ?></label>
+                <label class="cms-tabs__label" id="<?= $e($uid . '-label-' . $index) ?>" for="<?= $e($uid . '-' . $index) ?>"><?= $e($item['label'] ?? '') ?></label>
             <?php endforeach; ?>
         </div>
         <div class="cms-tabs__panels">
             <?php foreach ($items as $index => $item): ?>
-                <section class="cms-tabs__panel" aria-label="<?= $e($item['label'] ?? '') ?>">
+                <section class="cms-tabs__panel" id="<?= $e($uid . '-panel-' . $index) ?>" aria-labelledby="<?= $e($uid . '-label-' . $index) ?>">
                     <h3 class="cms-tabs__panel-title"><?= $e($item['title'] ?? '') ?></h3>
                     <div class="cms-richtext"><?= $ctx['rich']((string) ($item['body'] ?? '')) ?></div>
                     <?php if (!empty($item['cta']['label'])): ?>

@@ -23,26 +23,45 @@ export function contrastRatio(foreground: string, background: string): number {
   if (!/^#[0-9a-f]{6}$/i.test(foreground) || !/^#[0-9a-f]{6}$/i.test(background)) return 0;
   const a = luminance(foreground);
   const b = luminance(background);
-  return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
 interface Props {
   api: ApiClient;
   config: StudioConfig;
   notify: Notify;
+  initialLocale?: Locale;
 }
 
-const COLOR_LABELS: Record<string, string> = { brand: 'رنگ اصلی برند', onBrand: 'رنگ متن روی زمینهٔ برند', surface: 'پس‌زمینهٔ کارت‌ها', canvas: 'پس‌زمینهٔ اصلی صفحه', text: 'رنگ متن اصلی', muted: 'رنگ متن کم‌اهمیت', border: 'رنگ خط دور و جداکننده', accent: 'رنگ مکمل و تأکیدی', success: 'رنگ پیام موفقیت', danger: 'رنگ پیام خطا', info: 'رنگ پیام اطلاع‌رسانی', warning: 'رنگ پیام هشدار' };
+export const COLOR_LABELS: Record<string, string> = { brand: 'رنگ اصلی برند', onBrand: 'رنگ متن روی زمینهٔ برند', surface: 'پس‌زمینهٔ کارت‌ها', canvas: 'پس‌زمینهٔ اصلی صفحه', text: 'رنگ متن اصلی', muted: 'رنگ متن کم‌اهمیت', border: 'رنگ خط دور و جداکننده', accent: 'رنگ مکمل و تأکیدی', success: 'رنگ پیام موفقیت', danger: 'رنگ پیام خطا', info: 'رنگ پیام اطلاع‌رسانی', warning: 'رنگ پیام هشدار', focus: 'رنگ نشانگر فوکوس' };
+// Shared diagnostics: non-blocking, so existing saved palettes stay editable.
+export function paletteChecks(colors: Record<string, string>) {
+  const pairs = [
+    ['متن اصلی / صفحه', 'text', 'canvas', 4.5],
+    ['متن اصلی / کارت', 'text', 'surface', 4.5],
+    ['متن دکمه / برند', 'onBrand', 'brand', 4.5],
+    ['متن کم‌اهمیت / کارت', 'muted', 'surface', 4.5],
+    ['متن کم‌اهمیت / صفحه', 'muted', 'canvas', 4.5],
+    ['لینک برند / کارت', 'brand', 'surface', 4.5],
+    ['لینک برند / صفحه', 'brand', 'canvas', 4.5],
+    ['فوکوس / کارت', 'focus', 'surface', 3],
+    ['فوکوس / صفحه', 'focus', 'canvas', 3],
+  ] as const;
+  return pairs.map(([label, foreground, background, minimum]) => ({
+    label, minimum, ratio: contrastRatio(colors[foreground] ?? '', colors[background] ?? ''),
+  }));
+}
+
 const GRADIENT_LABELS: Record<string, string> = { dawn: 'ترکیب رنگی شماره ۱ (سپیده)', midnight: 'ترکیب رنگی شماره ۲ (تیره)', sand: 'ترکیب رنگی شماره ۳ (شنی)', forest: 'ترکیب رنگی شماره ۴ (سبز)' };
 const MOTION_LABELS: Record<string, string> = { muted: 'محو شدن', fade: 'محو شدن', rise: 'حرکت به بالا', slide: 'حرکت از کنار', scale: 'تغییر اندازه' };
 const OPTION_LABELS: Record<string, string> = {
-  solid: 'دکمهٔ رنگی (توپر)', outline: 'دکمهٔ دورخط‌دار', small: 'گردی کم', medium: 'گردی متوسط', large: 'گردی زیاد', xl: 'گردی خیلی زیاد', pill: 'کاملاً گرد (کپسولی)',
+  light: 'روشن', dark: 'تیره', solid: 'دکمهٔ رنگی (توپر)', outline: 'دکمهٔ دورخط‌دار', small: 'گردی کم', medium: 'گردی متوسط', large: 'گردی زیاد', xl: 'گردی خیلی زیاد', pill: 'کاملاً گرد (کپسولی)',
   none: 'بدون', soft: 'سایهٔ نرم', crisp: 'سایهٔ مشخص', grid: 'خطوط شبکه‌ای', grain: 'بافت دانه‌دانه', dawn: 'سپیده (رنگ‌های گرم)', midnight: 'نیمه‌شب (تیره)', sand: 'شنی (روشن)', forest: 'جنگلی (سبز)',
   reveal: 'ظاهرشدن تدریجی', stagger: 'ظاهرشدن پشت‌سرهم', emphasis: 'حرکت تأکیدی', editorial: 'فونت تحریری (Fraunces)', academy: 'قالب فونت آکادمی', manrope: 'Manrope', system: 'فونت پیش‌فرض دستگاه',
 };
 
-export function DesignSystemManager({ api, config, notify }: Props) {
-  const [locale, setLocale] = useState<Locale>('en');
+export function DesignSystemManager({ api, config, notify, initialLocale = 'en' }: Props) {
+  const [locale, setLocale] = useState<Locale>(initialLocale);
   const [payload, setPayload] = useState<DesignPayload | null>(null);
   const [draft, setDraft] = useState<DesignDraft | null>(null);
   const [tokens, setTokens] = useState<ThemeTokens | null>(null);
@@ -145,14 +164,15 @@ export function DesignSystemManager({ api, config, notify }: Props) {
   };
 
   const handlePublish = async (): Promise<void> => {
-    if (!draft || !tokens) return;
+    if (!draft || !tokens || dirty || !canPublish || busy !== null) return;
+    if (!window.confirm('پوسته ذخیره‌شده این زبان منتشر شود؟ صفحات متصل در رندر بعدی تغییر می‌کنند.')) return;
     setBusy('publish');
     setErrors({});
     try {
       const response = await api.send<{ publication: { themeId: string } }>('design_publish', 'POST', {
         expectedVersion: draft.version,
       }, draft.id);
-      notify('ok', 'تنظیمات ظاهری این زبان منتشر شد. ظاهر صفحات موجود خودکار تغییر نمی‌کند و اتصال صفحات جدید به پوستهٔ فعال هنوز کامل نشده است.');
+      notify('ok', 'تنظیمات ظاهری این زبان منتشر شد. صفحات متصل به پوسته مرکزی در رندر بعدی از آن پیروی می‌کنند.');
       await load(locale);
     } catch (error) {
       if (error instanceof ApiError) setErrors(error.errors);
@@ -168,12 +188,7 @@ export function DesignSystemManager({ api, config, notify }: Props) {
       const colors = tokens.colors[mode];
       return {
         mode,
-        pairs: [
-          { label: 'متن اصلی روی پس‌زمینهٔ صفحه', ratio: contrastRatio(colors.text, colors.canvas) },
-          { label: 'متن اصلی روی کارت‌ها', ratio: contrastRatio(colors.text, colors.surface) },
-          { label: 'متن روی زمینهٔ رنگ برند', ratio: contrastRatio(colors.onBrand, colors.brand) },
-          { label: 'متن کم‌اهمیت روی کارت‌ها', ratio: contrastRatio(colors.muted, colors.surface) },
-        ],
+        pairs: paletteChecks(colors),
       };
     });
   }, [tokens]);
@@ -264,7 +279,7 @@ export function DesignSystemManager({ api, config, notify }: Props) {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="ml-auto text-base font-semibold">تنظیم ظاهر صفحات Page Studio</h2>
             <span className="text-xs font-medium text-slate-600">زبان صفحات:</span>
-            <select value={locale} onChange={(event) => setLocale(event.target.value as Locale)} aria-label="زبان تنظیمات ظاهری صفحات" className="rounded-md border border-slate-300 px-2 py-1 text-xs">
+            <select value={locale} disabled={busy !== null} onChange={(event) => { if (!dirty || window.confirm('تغییرات ذخیره‌نشده کنار گذاشته شوند؟')) setLocale(event.target.value as Locale); }} aria-label="زبان تنظیمات ظاهری صفحات" className="rounded-md border border-slate-300 px-2 py-1 text-xs">
               {payload.locales.map((item) => <option key={item} value={item}>{item === 'fa' ? 'فارسی' : 'انگلیسی'}</option>)}
             </select>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">نسخه {draft.version}</span>
@@ -275,7 +290,7 @@ export function DesignSystemManager({ api, config, notify }: Props) {
             <button type="button" disabled={!canEdit || busy !== null} onClick={() => void handleSave()} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">
               {busy === 'save' ? 'در حال ذخیره…' : 'ذخیره تنظیمات (بدون انتشار)'}
             </button>
-            <button type="button" disabled={!canPublish || busy !== null} onClick={() => void handlePublish()} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">
+            <button type="button" disabled={!canPublish || dirty || busy !== null} onClick={() => void handlePublish()} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">
               {busy === 'publish' ? 'در حال انتشار…' : 'انتشار تنظیمات این زبان'}
             </button>
             <button type="button" disabled={!dirty} onClick={() => { setTokens(structuredClone(draft.tokens)); setDirty(false); setErrors({}); }} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40">لغو تغییرات ذخیره‌نشده</button>
@@ -286,17 +301,18 @@ export function DesignSystemManager({ api, config, notify }: Props) {
             </ul>
           )}
           <p className="mt-2 text-[11px] leading-4 text-slate-500">
-            این تنظیمات رنگ‌ها، فونت‌ها، عرض محتوا و ظاهر اجزای صفحات ساخته‌شده با Page Studio را مشخص می‌کنند؛ نه دکمه‌های پنل مدیریت و نه صفحات CMS قدیمی را. «ذخیره» فقط پیش‌نویس را نگه می‌دارد و «انتشار» پوستهٔ فعال همین زبان را ثبت می‌کند. در نسخه فعلی، ظاهر صفحات موجود و حتی صفحات تازه‌ساخته‌شده خودکار با پوسته منتشرشده عوض نمی‌شود.
+            این تنظیمات رنگ‌ها، فونت‌ها، عرض محتوا و ظاهر اجزای صفحات ساخته‌شده با Page Studio را مشخص می‌کنند؛ نه دکمه‌های پنل مدیریت و نه صفحات CMS قدیمی را. «ذخیره» فقط پیش‌نویس را نگه می‌دارد و «انتشار» پوستهٔ فعال همین زبان را ثبت می‌کند. فقط صفحاتی که در تنظیمات صفحه حالت پیروی از پوسته مرکزی را انتخاب و منتشر کرده‌اند، در رندر بعدی تغییر می‌کنند.
           </p>
         </div>
 
         {panel('رنگ نوشته‌ها، کارت‌ها و پس‌زمینهٔ صفحه', (
           <>
+            {row('حالت فعال پوسته', selectField(['mode'], ['light', 'dark'] as const))}
             {(['light', 'dark'] as const).map((mode) => (
               <div key={mode} className="py-2">
                 <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{mode === 'light' ? 'رنگ‌های حالت روشن' : 'رنگ‌های حالت تیره'}</p>
                 <div className="grid gap-x-3">
-                  {['brand', 'onBrand', 'surface', 'canvas', 'text', 'muted', 'border', 'accent', 'success', 'danger', 'info', 'warning'].map((key) => (
+                  {['brand', 'onBrand', 'surface', 'canvas', 'text', 'muted', 'border', 'accent', 'success', 'danger', 'info', 'warning', 'focus'].map((key) => (
                     row(COLOR_LABELS[key] ?? key, colorField(['colors', mode, key]))
                   ))}
                 </div>
@@ -314,8 +330,8 @@ export function DesignSystemManager({ api, config, notify }: Props) {
                   {pairs.map((pair) => (
                     <li key={pair.label} className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="text-slate-600">{pair.label}</span>
-                      <span className={`rounded px-1.5 py-0.5 font-semibold ${pair.ratio >= 4.5 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
-                        {pair.ratio.toFixed(2)}:1
+                      <span className={`rounded px-1.5 py-0.5 font-semibold ${pair.ratio >= pair.minimum ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}>
+                        {pair.ratio.toFixed(2)}:1 · حد {pair.minimum}
                       </span>
                     </li>
                   ))}
@@ -323,7 +339,7 @@ export function DesignSystemManager({ api, config, notify }: Props) {
               </div>
             ))}
           </div>
-        ), 'عدد سبز یعنی خوانایی بهتر و عدد قرمز یعنی خوانایی ناکافی. برای متن معمولی، نسبت رنگ متن به زمینه باید حداقل ۴٫۵ به ۱ باشد.') }
+        ), 'عدد سبز یعنی خوانایی بهتر و عدد قرمز یعنی خوانایی ناکافی. برای متن معمولی حداقل ۴٫۵ به ۱ و برای نشانگر فوکوس حداقل ۳ به ۱ در نظر گرفته شده است. این بررسی فقط همین جفت‌رنگ‌ها را پوشش می‌دهد.') }
 
         {panel('فونت‌ها و اندازهٔ نوشته‌های صفحه', (
           <>
@@ -472,7 +488,7 @@ export function DesignSystemManager({ api, config, notify }: Props) {
               style={{ minHeight: '420px' }}
             />
           </div>
-          <p className="mt-2 text-[11px] leading-4 text-slate-500">این پیش‌نمایش فقط ظاهر یک صفحهٔ آزمایشی را نشان می‌دهد. تا وقتی تنظیمات منتشر نشوند، تغییری در پوستهٔ فعال ایجاد نمی‌شود؛ صفحات موجود هم به‌صورت خودکار تغییر نمی‌کنند.</p>
+          <p className="mt-2 text-[11px] leading-4 text-slate-500">این پیش‌نمایش فقط ظاهر یک صفحهٔ آزمایشی را نشان می‌دهد. تا وقتی تنظیمات منتشر نشوند، تغییری در پوستهٔ فعال ایجاد نمی‌شود؛ صفحات اختصاصی به‌صورت خودکار تغییر نمی‌کنند.</p>
         </div>
       </div>
     </div>

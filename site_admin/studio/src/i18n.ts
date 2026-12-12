@@ -1,6 +1,10 @@
 import type { ComponentDefinition } from './types';
 
 const componentLabels: Record<string, string> = {
+  flashcards: 'فلش کارت آموزشی', 'interactive-quiz': 'خودآزمایی چندگزینه‌ای', 'learning-objectives': 'اهداف و خروجی‌های یادگیری', 'interactive-hotspot': 'تصویر با نقاط تعاملی',
+  countdown: 'شمارش معکوس رویداد', 'interactive-calculator': 'ماشین‌حساب تعاملی',
+  'audio-player': 'پخش‌کننده صوت', 'before-after': 'مقایسه قبل و بعد',
+  callout: 'کادر نکته و هشدار', 'data-chart': 'نمودار میله‌ای داده‌ها',
   hero: 'معرفی اصلی صفحه', 'rich-text': 'متن و محتوای توضیحی', 'feature-grid': 'کارت‌های معرفی ویژگی‌ها', stats: 'آمار و شاخص‌های کلیدی',
   'media-text': 'تصویر همراه با متن', quote: 'نقل‌قول برجسته', accordion: 'محتوای باز و بسته‌شونده', cta: 'دعوت به اقدام',
   gallery: 'گالری تصاویر', logos: 'لوگوی مشتریان و همکاران', 'course-list': 'فهرست دوره‌های آموزشی', 'hero-cinematic': 'معرفی تصویری ویژه',
@@ -21,6 +25,13 @@ const componentLabels: Record<string, string> = {
 };
 
 const componentDescriptions: Record<string, string> = {
+  flashcards: 'تمرین یادآوری با نمایش مستقل پاسخ هر کارت.', 'interactive-quiz': 'تمرین سه‌گزینه‌ای با بازخورد فوری؛ بدون ثبت نمره.', 'learning-objectives': 'اهداف قابل سنجش و شواهد یادگیری.', 'interactive-hotspot': 'نقاط شماره‌دار روی تصویر با توضیحات قابل انتخاب.',
+  countdown: 'شمارش معکوس تا تاریخ میلادی، ساعت و اختلاف زمانی مشخص.',
+  'interactive-calculator': 'محاسبه زنده درصد، تخفیف، ضرب یا میانگین با دو مقدار.',
+  'audio-player': 'پخش فایل صوتی با آدرس مستقیم، کاور اختیاری و متن کامل صوت.',
+  'before-after': 'مقایسه دو تصویر در کنار هم یا با انتخاب قبل و بعد.',
+  callout: 'کادر درون محتوا برای یادداشت، نکته کاربردی یا هشدار.',
+  'data-chart': 'مقایسه حداکثر ۸ مقدار عددی غیرمنفی؛ اعداد فارسی و انگلیسی و اعشار بدون جداکننده هزارگان.',
   hero: 'بخش آغازین با تصویر اختیاری و دکمه‌های اقدام.',
   'rich-text': 'متن بلند با نشانه‌گذاری پاک‌سازی‌شده.',
   'feature-grid': 'مجموعه‌ای از ارزش‌های کوتاه در قالب کارت.',
@@ -82,6 +93,7 @@ const componentDescriptions: Record<string, string> = {
 };
 
 const categoryLabels: Record<string, string> = {
+  stats: 'آمار و نمودارها',
   all: 'همهٔ دسته‌ها', content: 'متن و محتوا', media: 'تصویر و ویدیو',
   'social-proof': 'نظرات و اعتبار', conversion: 'ثبت‌نام و اقدام',
   hero: 'معرفی صفحه', bento: 'چیدمان کارت‌ها', comparison: 'مقایسه',
@@ -90,6 +102,10 @@ const categoryLabels: Record<string, string> = {
 };
 
 const variantLabels: Record<string, string> = {
+  'flashcard-grid': 'کارت‌های مرور', 'flashcard-list': 'فهرست مرور', 'quiz-cards': 'کارت‌های سؤال', 'quiz-compact': 'تمرین فشرده', 'objectives-grid': 'کارت‌های اهداف', 'objectives-list': 'فهرست اهداف', 'hotspot-below': 'تصویر و توضیحات زیر آن', 'hotspot-split': 'تصویر و توضیحات کنار هم',
+  'countdown-cards': 'کارت‌های زمان', 'countdown-compact': 'شمارش فشرده', 'calculator-card': 'کارت محاسبه', 'calculator-inline': 'محاسبه دوبخشی',
+  'side-by-side': 'کنار هم', 'image-toggle': 'جابه‌جایی تصویر',
+  note: 'یادداشت', tip: 'نکته کاربردی', caution: 'هشدار',
   editorial: 'مقاله‌ای', split: 'دوتایی', centered: 'وسط‌چین', prose: 'متن', 'two-column': 'دو ستونه',
   cards: 'کارت', compact: 'فشرده', inline: 'درجا', 'image-start': 'تصویر اول', 'image-end': 'متن اول',
   statement: 'بیانیه', testimonial: 'نظر', faq: 'سؤالات متداول', plain: 'ساده', band: 'نوار', card: 'کارت',
@@ -104,6 +120,10 @@ const variantLabels: Record<string, string> = {
 };
 
 const fieldLabels: Record<string, string> = {
+  'option a': 'گزینه A', 'option b': 'گزینه B', 'option c': 'گزینه C', 'correct option': 'حرف گزینه صحیح (A/B/C)', explanation: 'توضیح پاسخ صحیح', evidence: 'شاهد یا معیار یادگیری', 'skill level': 'سطح مهارت', 'point x': 'موقعیت افقی از چپ (۰ تا ۱۰۰ درصد)', 'point y': 'موقعیت عمودی از بالا (۰ تا ۱۰۰ درصد)',
+  'countdown date': 'تاریخ رویداد (میلادی)', 'countdown time': 'ساعت رویداد', 'countdown offset': 'اختلاف با UTC (ثابت)', 'expired text': 'پیام پایان زمان', 'calc operation': 'نوع محاسبه', 'calc value a': 'مقدار اولیه اول', 'calc value b': 'مقدار اولیه دوم',
+  audioUrl: 'آدرس مستقیم فایل صوتی', transcript: 'متن کامل صوت', beforeImage: 'تصویر قبل', afterImage: 'تصویر بعد', beforeLabel: 'برچسب تصویر قبل', afterLabel: 'برچسب تصویر بعد',
+  unit: 'واحد اندازه‌گیری',
   heading: 'عنوان', title: 'عنوان', eyebrow: 'پیش‌عنوان', lead: 'متن مقدمه', body: 'متن',
   intro: 'معرفی', items: 'آیتم‌ها', image: 'تصویر', avatar: 'تصویر پروفایل', quote: 'نقل‌قول',
   attribution: 'نام گوینده', role: 'نقش', question: 'پرسش', answer: 'پاسخ', caption: 'توضیح تصویر',
@@ -126,6 +146,13 @@ export const categoryLabel = (value: string): string => categoryLabels[value] ??
 // stage09: searchable Persian aliases for component discovery.
 // Display labels and internal component IDs are intentionally unchanged.
 const componentSearchAliases: Record<string, string> = {
+  flashcards: 'فلش کارت مرور حفظ یادآوری flashcard recall', 'interactive-quiz': 'آزمون تست تمرین سوال پاسخ چندگزینه ای quiz assessment', 'learning-objectives': 'هدف آموزشی خروجی یادگیری شایستگی مهارت objectives outcome', 'interactive-hotspot': 'تصویر تعاملی نقطه توضیح نمودار hotspot annotation',
+  countdown: 'شمارش معکوس زمان مهلت رویداد ثبت نام timer countdown deadline',
+  'interactive-calculator': 'ماشین حساب محاسبه درصد تخفیف ضرب میانگین calculator percentage discount',
+  'audio-player': 'صوت پادکست صدا فایل صوتی موسیقی audio podcast mp3',
+  'before-after': 'قبل بعد مقایسه تصاویر تغییر نتیجه before after compare',
+  callout: 'نکته یادداشت هشدار توجه آموزش مهم اطلاع توضیح',
+  'data-chart': 'نمودار میله ای آمار داده مقایسه اعداد chart bar graph',
   hero: 'بنر اصلی سربرگ کاور معرفی خوش آمدگویی',
   'hero-cinematic': 'کاور بزرگ تصویر زمینه بنر تمام صفحه',
   'rich-text': 'مقاله پاراگراف توضیحات متن بلند محتوای متنی',
@@ -198,6 +225,44 @@ function normalizeComponentQuery(value: string): string {
     .trim();
 }
 
+// EA_COMPONENT_LIBRARY_ORGANIZATION_V1: display-only taxonomy. Registry IDs stay unchanged.
+export const libraryGroups = [
+  { id: 'hero', label: 'سربرگ و صفحات فرود', english: 'Hero & landing', types: ['hero', 'hero-cinematic', 'landing'] },
+  { id: 'navigation', label: 'ناوبری و فوتر', english: 'Navigation & footer', types: ['navbar', 'mega-menu', 'breadcrumbs', 'footer', 'social-links'] },
+  { id: 'content', label: 'محتوا و کارت‌ها', english: 'Content & cards', types: ['rich-text', 'feature-grid', 'bento-grid', 'feature-showcase', 'accordion', 'faq', 'tabs', 'checklist', 'related-content', 'resources', 'glossary', 'content-index', 'callout', 'services', 'values'] },
+  { id: 'education', label: 'آموزش و یادگیری', english: 'Education & learning', types: ['course-list', 'curriculum', 'schedule', 'pathways', 'flashcards', 'interactive-quiz', 'learning-objectives', 'instructor'] },
+  { id: 'media', label: 'تصویر و رسانه', english: 'Media', types: ['media-text', 'gallery', 'video', 'audio-player', 'before-after'] },
+  { id: 'people', label: 'افراد و سازمان‌ها', english: 'People & organizations', types: ['team', 'author', 'logos', 'partners', 'jobs', 'location'] },
+  { id: 'trust', label: 'اعتبار و اعتمادسازی', english: 'Trust & credentials', types: ['quote', 'certificates', 'reviews', 'awards', 'case-studies', 'press'] },
+  { id: 'stats', label: 'آمار و نمودار', english: 'Statistics & charts', types: ['stats', 'data-chart'] },
+  { id: 'process', label: 'فرایندها و مسیرها', english: 'Process & timeline', types: ['process', 'timeline'] },
+  { id: 'comparison', label: 'قیمت و مقایسه', english: 'Pricing & comparison', types: ['pricing', 'spec-table', 'comparison-matrix'] },
+  { id: 'forms', label: 'فرم‌ها و ثبت‌نام', english: 'Forms & registration', types: ['contact-form', 'application-form', 'booking-form', 'team-request-form', 'newsletter', 'download-gate'] },
+  { id: 'marketing', label: 'بازاریابی و فراخوان', english: 'Marketing & conversion', types: ['cta', 'campaign', 'announcement', 'countdown'] },
+  { id: 'layout', label: 'ابزارهای چیدمان', english: 'Layout & utility', types: ['section-header', 'divider', 'cookie-consent'] },
+  { id: 'interactive', label: 'کامپوننت‌های تعاملی', english: 'Interactive tools', types: ['interactive-calculator', 'interactive-hotspot'] },
+  { id: 'other', label: 'سایر کامپوننت‌ها', english: 'Other', types: [] as string[] },
+];
+const libraryGroupByType = new Map<string, string>(libraryGroups.flatMap((group) => group.types.map((type): [string, string] => [type, group.id])));
+export function libraryCategory(type: string): string {
+  return libraryGroupByType.get(type) ?? 'other';
+}
+export function libraryCategoryLabel(type: string): string {
+  return libraryGroups.find((group) => group.id === libraryCategory(type))?.label ?? 'سایر کامپوننت‌ها';
+}
+export function libraryComponentMatches(component: ComponentDefinition, query: string, tags: string[] = []): boolean {
+  const words = normalizeComponentQuery(query).split(' ').filter(Boolean);
+  const group = libraryGroups.find((entry) => entry.id === libraryCategory(component.type));
+  const haystack = normalizeComponentQuery([
+    component.type, component.label, component.description,
+    componentLabel(component.type, component.label), componentDescriptions[component.type] ?? '',
+    componentSearchAliases[component.type] ?? '', categoryLabel(component.category),
+    group?.label ?? '', group?.english ?? '', ...tags,
+    ...component.variants.flatMap((v) => [v.id, v.label, variantLabel(v.id, v.label)]),
+  ].join(' '));
+  return words.every((word) => haystack.includes(word));
+}
+
 /** Match words across title, summary, category, variant names and useful aliases. */
 export function componentMatchesSearch(component: ComponentDefinition, query: string): boolean {
   const words = normalizeComponentQuery(query).split(' ').filter(Boolean);
@@ -207,7 +272,8 @@ export function componentMatchesSearch(component: ComponentDefinition, query: st
     component.description,
     component.type,
     categoryLabel(component.category),
-    ...component.variants.map((variant) => variant.label),
+    componentLabel(component.type, component.label),
+    ...component.variants.flatMap((variant) => [variant.id, variant.label, variantLabel(variant.id, variant.label)]),
     componentSearchAliases[component.type] ?? '',
   ].join(' '));
   return words.every((word) => haystack.includes(word));

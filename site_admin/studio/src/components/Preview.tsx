@@ -23,7 +23,7 @@ export function Preview({ api, document, initialWidth = 'desktop', onClose }: Pr
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useLayoutEffect(() => {
-    if (!panel.current) return;
+    if (!panel.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const context = gsap.context(() => {
       gsap.from('[data-preview-frame]', { x: 32, opacity: 0, duration: 0.35, ease: 'power2.out' });
     }, panel);
@@ -79,7 +79,7 @@ export function Preview({ api, document, initialWidth = 'desktop', onClose }: Pr
   }, [onClose]);
 
   return (
-    <div ref={panel} className="fixed inset-0 z-[2000] flex flex-col bg-slate-900/60 p-3 backdrop-blur-sm">
+    <div ref={panel} data-ea-page-preview="v1" role="dialog" aria-label="پیش‌نمایش رندرشده در سرور" className="fixed inset-0 z-[2000] flex flex-col bg-slate-900/60 p-3 backdrop-blur-sm">
       <div className="mb-2 flex flex-wrap items-center gap-2 text-white">
         <h2 className="ml-auto text-sm font-semibold">پیش‌نمایش رندرشده در سرور</h2>
         {busy && <span className="text-xs text-slate-300" role="status">در حال رندر…</span>}
@@ -105,8 +105,8 @@ export function Preview({ api, document, initialWidth = 'desktop', onClose }: Pr
           ref={iframeRef}
           srcDoc={html}
           sandbox="allow-same-origin"
-          className="h-[70vh] w-full border-0"
-          style={{ minHeight: '420px' }}
+          className="block h-full w-full border-0"
+          style={{ minHeight: 0 }}
         />
       </div>
     </div>

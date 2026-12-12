@@ -21,15 +21,29 @@ $landingTitle = (string) ($p['landingTitleSize'] ?? 'default');
 $landingTitle = in_array($landingTitle, ['default', 'comfortable', 'compact'], true) ? $landingTitle : 'default';
 $landingConfigured = $landingSize !== 'default' || $landingAspect !== 'default' || $landingFit !== 'cover' || $landingTitle !== 'default';
 $bullets = is_array($p['bullets'] ?? null) ? $p['bullets'] : [];
+// EA_COMPONENT_PARAMETER_UPGRADE_V4: opt-in classes on CTA link groups only.
+$eaButtonClasses = '';
+foreach (['buttonSize' => ['btn-small', 'btn-medium', 'btn-large'], 'buttonShape' => ['btn-square', 'btn-rounded', 'btn-pill'], 'buttonWidth' => ['btn-full'], 'buttonAlign' => ['btn-start', 'btn-center', 'btn-end'], 'buttonPrimaryStyle' => ['btn-solid', 'btn-outline'], 'buttonSecondaryStyle' => ['btn-solid', 'btn-outline']] as $eaKey => $eaChoices) {
+    $eaValue = $p[$eaKey] ?? null;
+    if (is_string($eaValue) && in_array($eaValue, $eaChoices, true)) {
+        $eaButtonClasses .= ' ea-' . strtolower($eaKey) . '-' . $eaValue;
+    }
+}
+// EA_COMPONENT_PARAMETER_UPGRADE_V12: opt-in, allowlisted hover classes.
+$eaHoverClasses = '';
+$eaHoverValue = $p['buttonHover'] ?? null;
+if (in_array($ctx['variant'], ['product', 'event', 'split-form', 'minimal', 'overlay', 'form-first', 'proof'], true) && is_string($eaHoverValue) && in_array($eaHoverValue, ['hover-none', 'hover-lift', 'hover-shadow', 'hover-brightness'], true)) {
+    $eaHoverClasses .= ' ea-buttonhover-' . $eaHoverValue;
+}
 ?>
-<div class="cms-landing cms-landing--<?= $e($variant) ?><?= $landingConfigured ? ' cms-landing--media-configured' : '' ?> cms-landing--image-<?= $e($landingSize) ?> cms-landing--aspect-<?= $e($landingAspect) ?> cms-landing--fit-<?= $e($landingFit) ?> cms-landing--title-<?= $e($landingTitle) ?>">
+<div class="cms-landing cms-landing--<?= $e($variant) ?><?= $landingConfigured ? ' cms-landing--media-configured' : '' ?> cms-landing--image-<?= $e($landingSize) ?> cms-landing--aspect-<?= $e($landingAspect) ?> cms-landing--fit-<?= $e($landingFit) ?> cms-landing--title-<?= $e($landingTitle) ?><?= $e($eaHoverClasses) ?>">
     <div class="cms-landing__copy">
         <?php if (!empty($p['eyebrow'])): ?><p class="cms-eyebrow"><?= $e($p['eyebrow']) ?></p><?php endif; ?>
         <?php if (!empty($p['heading'])): ?><<?= $tag ?> class="cms-landing__title"><?= $e($p['heading']) ?></<?= $tag ?>><?php endif; ?>
         <?php if (!empty($p['lead'])): ?><p class="cms-landing__lead"><?= nl2br($e($p['lead'])) ?></p><?php endif; ?>
         <?php if ($bullets): ?><ul class="cms-landing__bullets"><?php foreach ($bullets as $bullet): ?><li><?= $e($bullet['text'] ?? '') ?></li><?php endforeach; ?></ul><?php endif; ?>
         <?php if (!empty($p['primaryCta']['label']) && $variant !== 'waitlist'): ?>
-            <div class="cms-actions">
+            <div class="cms-actions<?= $e($eaButtonClasses) ?>">
                 <?= Partial::button($p['primaryCta']) ?>
                 <?php if (!empty($p['secondaryCta']['label'])): ?><?= Partial::button($p['secondaryCta'], 'ghost') ?><?php endif; ?>
             </div>

@@ -1,7 +1,8 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ComponentDefinition, Locale } from '../types';
-import { categoryLabel, variantLabel } from '../i18n';
+import { libraryCategoryLabel, variantLabel } from '../i18n';
+import { LibraryPreviewFrame, chooseLibraryVariant } from './LibraryBrowser';
 
 interface Props {
   component: ComponentDefinition | null;
@@ -14,34 +15,21 @@ interface Props {
 export function ComponentQuickPreview({ component, canEdit, onClose, onAdd }: Props) {
   const [locale, setLocale] = useState<Locale>('fa');
   const [variant, setVariant] = useState('');
+  const [device,setDevice] = useState<'desktop'|'tablet'|'mobile'>('desktop');
 
   useEffect(() => {
     setVariant(component?.variants[0]?.id ?? '');
     setLocale('fa');
+    setDevice('desktop');
   }, [component]);
 
   const selectedVariant = component?.variants.some((item) => item.id === variant)
     ? variant
     : (component?.variants[0]?.id ?? '');
 
-  const previewUrl = useMemo(() => {
-    if (!component) return '';
-    const url = new URL('studio_component_preview.php', window.location.href);
-    url.searchParams.set('type', component.type);
-    url.searchParams.set('variant', selectedVariant);
-    url.searchParams.set('locale', locale);
-    return url.toString();
-  }, [component, selectedVariant, locale]);
-
   const insertSelected = (): void => {
-    if (!canEdit || !component) return;
-    const chosen = component.variants.find((item) => item.id === selectedVariant);
-    // Existing store.newComponent() chooses variants[0]. Reorder a *copy* so
-    // insertion uses the previewed variant; never mutate the registry object.
-    const definition = chosen && component.variants[0]?.id !== chosen.id
-      ? { ...component, variants: [chosen, ...component.variants.filter((item) => item.id !== chosen.id)] }
-      : component;
-    onAdd(definition);
+    if (!canEdit || !component || !component.variants.some(item => item.id === selectedVariant)) return;
+    onAdd(chooseLibraryVariant(component, selectedVariant));
     onClose();
   };
 
@@ -56,7 +44,7 @@ export function ComponentQuickPreview({ component, canEdit, onClose, onAdd }: Pr
               <div className="min-w-0">
                 <Dialog.Title className="text-base font-bold">{component.label}</Dialog.Title>
                 <Dialog.Description className="mt-1 text-xs leading-5 text-slate-600">
-                  {component.description} · {categoryLabel(component.category)}
+                  {component.description} · {libraryCategoryLabel(component.type)}
                 </Dialog.Description>
               </div>
               <Dialog.Close asChild>
@@ -87,13 +75,13 @@ export function ComponentQuickPreview({ component, canEdit, onClose, onAdd }: Pr
             </div>
 
             <div className="min-h-0 flex-1 overflow-auto bg-slate-50 p-3 sm:p-4">
-              <div className="h-[min(52vh,490px)] min-h-64 overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <iframe key={`${component.type}:${selectedVariant}:${locale}`}
-                  title={`پیش‌نمایش ${component.label}، گونه ${selectedVariant}`}
-                  src={previewUrl} sandbox="allow-same-origin" loading="lazy" tabIndex={-1}
-                  className="pointer-events-none h-full w-full border-0" />
+              <div role="group" aria-label="عرض پیش‌نمایش" className="mb-3 flex flex-wrap gap-2 text-xs">
+                {(['desktop','tablet','mobile'] as const).map(v => <button key={v} type="button" aria-pressed={device===v} onClick={()=>setDevice(v)} className={`rounded-lg border px-3 py-2 ${device===v?'border-indigo-600 bg-indigo-50 text-indigo-800':'border-slate-200 bg-white'}`}>{v==='desktop'?'عرض پنجره':v==='tablet'?'تبلت':'موبایل'}</button>)}
               </div>
-              <p className="mt-2 text-[11px] text-slate-500">پیش‌نمایش واقعی با رندر PHP؛ هنوز چیزی به صفحه اضافه نشده است.</p>
+              <div className="mx-auto overflow-hidden rounded-xl border border-slate-200 bg-white" style={{width:device==='mobile'?'390px':device==='tablet'?'834px':'100%',maxWidth:'100%'}}>
+                <LibraryPreviewFrame key={`${component.type}:${selectedVariant}:${locale}:${device}`} component={component} variant={selectedVariant} locale={locale} full/>
+              </div>
+              <p className="mt-2 text-xs text-slate-500">پیش‌نمایش فقط‌خواندنی؛ افزودن تنها پس از تأیید انجام می‌شود.</p>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
@@ -101,7 +89,7 @@ export function ComponentQuickPreview({ component, canEdit, onClose, onAdd }: Pr
               <div className="flex gap-2">
                 <button type="button" onClick={onClose}
                   className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">انصراف</button>
-                <button type="button" disabled={!canEdit} onClick={insertSelected}
+                <button type="button" disabled={!canEdit || !component.variants.length} onClick={insertSelected}
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">افزودن این گونه به صفحه</button>
               </div>
             </div>

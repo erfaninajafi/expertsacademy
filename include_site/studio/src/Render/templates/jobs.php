@@ -4,6 +4,7 @@ $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
 $tag = 'h' . $ctx['headingLevel'];
+$fa = ($ctx['locale'] ?? 'fa') === 'fa';
 $items = is_array($p['items'] ?? null) ? $p['items'] : [];
 ?>
 <div class="cms-jobs cms-jobs--<?= $e($variant) ?>">
@@ -18,17 +19,17 @@ $items = is_array($p['items'] ?? null) ? $p['items'] : [];
     </div><?php endif; ?>
     </header>
     <?php if ($variant === 'table'): ?>
-        <div class="cms-jobs__wrap">
+        <div class="cms-jobs__wrap" tabindex="0" role="region" aria-label="<?= $fa ? 'جدول فرصت‌های شغلی' : 'Job openings table' ?>">
             <table class="cms-jobs__table">
-                <caption class="sr-only"><?= $e($p['heading'] ?? 'Open roles') ?></caption>
-                <thead><tr><th scope="col">Role</th><th scope="col">Location</th><th scope="col">Type</th><th scope="col"></th></tr></thead>
+                <caption class="sr-only"><?= $e(!empty($p['heading']) ? $p['heading'] : ($fa ? 'فرصت‌های شغلی' : 'Open roles')) ?></caption>
+                <thead><tr><th scope="col"><?= $fa ? 'عنوان شغل' : 'Role' ?></th><th scope="col"><?= $fa ? 'محل کار' : 'Location' ?></th><th scope="col"><?= $fa ? 'نوع همکاری' : 'Type' ?></th><th scope="col"><?= $fa ? 'جزئیات' : 'Details' ?></th></tr></thead>
                 <tbody>
                 <?php foreach ($items as $item): ?>
                     <tr>
-                        <th scope="row"><?= $e($item['title'] ?? '') ?></th>
+                        <th scope="row"><?= $e($item['title'] ?? '') ?><?php if (!empty($item['summary'])): ?><p class="cms-jobs__copy"><?= nl2br($e($item['summary'])) ?></p><?php endif; ?></th>
                         <td><?= $e($item['location'] ?? '') ?></td>
                         <td><?= $e($item['type'] ?? '') ?></td>
-                        <td><?php if (!empty($item['href'])): ?><a href="<?= $e($item['href']) ?>">View role</a><?php endif; ?></td>
+                        <td><?php if (!empty($item['href'])): ?><a href="<?= $e($item['href']) ?>"> <?= $fa ? 'مشاهده فرصت شغلی' : 'View role' ?></a><?php endif; ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

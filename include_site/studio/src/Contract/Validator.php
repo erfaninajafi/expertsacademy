@@ -94,7 +94,11 @@ final class Validator
             $errors['document.theme'] = 'Theme settings are required.';
             return;
         }
-        $this->keys($errors, $theme, 'document.theme', ['id','version','tokens']);
+        $this->keys($errors, $theme, 'document.theme', ['id','version','tokens','source']);
+        // Missing source is the backward-compatible page-owned snapshot.
+        if (array_key_exists('source', $theme) && !in_array($theme['source'], ['snapshot','central'], true)) {
+            $errors['document.theme.source'] = 'Theme source must be snapshot or central.';
+        }
         if (($theme['id'] ?? null) !== null && !Uuid::isValid($theme['id'])) {
             $errors['document.theme.id'] = 'Theme identifier must be a UUID or null.';
         }
@@ -416,10 +420,10 @@ final class Validator
             return;
         }
         $this->keys($errors, $animation, $path, ['preset','duration','delay','easing']);
-        $this->enum($errors, $animation, 'preset', $path . '.preset', ['none','fade','rise','stagger'], true);
-        $this->intRange($errors, $animation, 'duration', $path . '.duration', 0, 1200, true);
-        $this->intRange($errors, $animation, 'delay', $path . '.delay', 0, 600, true);
-        $this->enum($errors, $animation, 'easing', $path . '.easing', ['standard','calm'], true);
+        $this->enum($errors, $animation, 'preset', $path . '.preset', ['none','fade','muted','rise','slide','scale','stagger'], true);
+        $this->intRange($errors, $animation, 'duration', $path . '.duration', 0, 2000, true);
+        $this->intRange($errors, $animation, 'delay', $path . '.delay', 0, 2000, true);
+        $this->enum($errors, $animation, 'easing', $path . '.easing', ['standard','calm','snappy'], true);
     }
 
     private function visibility(array &$errors, mixed $visibility, string $path): void

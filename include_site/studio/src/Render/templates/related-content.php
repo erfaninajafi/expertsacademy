@@ -14,15 +14,15 @@ $items = is_array($p['items'] ?? null) ? $p['items'] : [];
         <?php foreach ($items as $item): ?>
             <?php $image = isset($item['image']['id']) ? $ctx['media']($item['image']['id']) : null; ?>
             <li class="cms-related__item">
-                <?php if ($variant === 'cards'): ?>
+                <?php if ($variant === 'cards' && $image !== null): ?>
                     <div class="cms-related__media"><?= Partial::figure($image, (string) ($item['image']['alt'] ?? ($item['title'] ?? '')), 'cms-related__figure') ?></div>
                 <?php endif; ?>
                 <div class="cms-related__body">
                     <?php if (!empty($item['meta'])): ?><p class="cms-eyebrow"><?= $e($item['meta']) ?></p><?php endif; ?>
-                    <h3 class="cms-related__name"><a href="<?= $e($item['href'] ?? '#') ?>"><?= $e($item['title'] ?? '') ?></a></h3>
+                    <h3 class="cms-related__name"><?php if (!empty($item['href'])): ?><a href="<?= $e($item['href']) ?>"><?= $e($item['title'] ?? '') ?></a><?php else: ?><?= $e($item['title'] ?? '') ?><?php endif; ?></h3>
                     <?php if (!empty($item['summary']) && $variant !== 'compact'): ?><p class="cms-related__copy"><?= nl2br($e($item['summary'])) ?></p><?php endif; ?>
                 </div>
-                <?php if ($variant === 'list'): ?><span class="cms-related__arrow" aria-hidden="true">→</span><?php endif; ?>
+                <?php if ($variant === 'list' && !empty($item['href'])): ?><span class="cms-related__arrow" aria-hidden="true">→</span><?php endif; ?>
             </li>
         <?php endforeach; ?>
     </ul>

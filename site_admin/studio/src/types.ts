@@ -46,7 +46,7 @@ export interface ThemeTokens {
     height: number;
     weight: number;
     style: 'solid' | 'outline';
-    radius?: 'small' | 'medium' | 'large' | 'xl' | 'قرصی';
+    radius?: 'small' | 'medium' | 'large' | 'xl' | 'pill' | 'قرصی';
     paddingX?: number;
   };
   background: { pattern: 'none' | 'grid' | 'grain'; gradient: 'none' | 'dawn' | 'midnight'; overlay: number };
@@ -97,10 +97,10 @@ export interface ResponsiveOverride {
 }
 
 export interface Animation {
-  preset: 'none' | 'muted' | 'rise' | 'stagger';
+  preset: 'none' | 'fade' | 'muted' | 'rise' | 'slide' | 'scale' | 'stagger';
   duration: number;
   delay: number;
-  easing: 'standard' | 'calm';
+  easing: 'standard' | 'calm' | 'snappy';
 }
 
 export interface A11y {
@@ -136,7 +136,7 @@ export interface PageDocument {
   locale: Locale;
   direction: Direction;
   seo: Seo;
-  theme: { id: string | null; version: number | null; tokens: ThemeTokens };
+  theme: { id: string | null; version: number | null; tokens: ThemeTokens; source?: 'snapshot' | 'central' };
   settings: { container: number; background: 'canvas' | 'surface' | 'muted' };
   sections: PageSection[];
 }

@@ -37,7 +37,7 @@ final class FormSupport
         if (!self::isPreview()) {
             return '';
         }
-        return '<p role="note" style="font-size:.875rem;color:#4b6175;margin:.65rem 0">'
+        return '<p role="note" style="font-size:.875rem;color:var(--cms-muted,#4b6175);margin:.65rem 0">'
             . ($locale === 'fa' ? 'پیش‌نمایش است؛ ارسال واقعی درخواست در این بخش غیرفعال است.' : 'Preview mode: sending requests is disabled.')
             . '</p>';
     }

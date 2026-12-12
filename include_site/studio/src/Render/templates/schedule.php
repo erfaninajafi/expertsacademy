@@ -3,6 +3,7 @@
 $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
+$fa = ($ctx['locale'] ?? 'en') === 'fa';
 $tag = 'h' . $ctx['headingLevel'];
 $items = is_array($p['items'] ?? null) ? $p['items'] : [];
 $grouped = [];
@@ -23,10 +24,10 @@ foreach ($items as $item) {
     </header>
 
     <?php if ($variant === 'table'): ?>
-        <div class="cms-schedule__wrap">
+        <div class="cms-schedule__wrap" role="region" tabindex="0" aria-label="<?= $fa ? 'برنامه زمانی' : 'Schedule' ?>">
             <table class="cms-schedule__table">
-                <caption class="sr-only"><?= $e($p['heading'] ?? 'Schedule') ?></caption>
-                <thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Session</th><th scope="col">Speaker</th><th scope="col">Track</th></tr></thead>
+                <caption class="sr-only"><?= $e($p['heading'] ?? ($fa ? 'برنامه زمانی' : 'Schedule')) ?></caption>
+                <thead><tr><th scope="col"><?= $fa ? 'روز' : 'Day' ?></th><th scope="col"><?= $fa ? 'زمان' : 'Time' ?></th><th scope="col"><?= $fa ? 'جلسه' : 'Session' ?></th><th scope="col"><?= $fa ? 'مدرس' : 'Speaker' ?></th><th scope="col"><?= $fa ? 'مسیر' : 'Track' ?></th></tr></thead>
                 <tbody>
                 <?php foreach ($items as $item): ?>
                     <tr>
@@ -51,7 +52,8 @@ foreach ($items as $item) {
                                 <span class="cms-schedule__time"><?= $e($session['time'] ?? '') ?></span>
                                 <span class="cms-schedule__session">
                                     <span class="cms-schedule__name"><?= $e($session['title'] ?? '') ?></span>
-                                    <span class="cms-schedule__speaker"><?= $e($session['speaker'] ?? '') ?></span>
+                                    <?php if (!empty($session['speaker'])): ?><span class="cms-schedule__speaker"><?= $e($session['speaker']) ?></span><?php endif; ?>
+                                    <?php if (!empty($session['track'])): ?><span class="cms-schedule__track"><?= $e($session['track']) ?></span><?php endif; ?>
                                 </span>
                             </li>
                         <?php endforeach; ?>

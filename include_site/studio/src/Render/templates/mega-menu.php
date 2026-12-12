@@ -17,7 +17,7 @@ $parse = static function (string $text): array {
     return $out;
 };
 ?>
-<nav class="cms-mega cms-mega--<?= $e($variant) ?>" aria-label="<?= $e($p['heading'] ?? 'Explore') ?>">
+<nav class="cms-mega cms-mega--<?= $e($variant) ?>" aria-label="<?= $e(trim((string) ($p['heading'] ?? '')) ?: (($ctx['locale'] ?? 'en') === 'fa' ? 'دسترسی سریع' : 'Explore')) ?>">
     <?php if (!empty($p['heading'])): ?><p class="cms-mega__heading"><?= $e($p['heading']) ?></p><?php endif; ?>
     <div class="cms-mega__grid">
         <?php foreach ($columns as $column): ?>

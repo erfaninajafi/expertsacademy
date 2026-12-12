@@ -6,6 +6,7 @@ namespace ExpertsAcademy\Studio\Render;
 use ExpertsAcademy\Studio\DesignTokens;
 use ExpertsAcademy\Studio\Html;
 use ExpertsAcademy\Studio\Registry\ComponentRegistry;
+use ExpertsAcademy\Studio\Repo\TokenRepository;
 use ExpertsAcademy\Studio\Sanitizer;
 use ExpertsAcademy\Studio\Seo\SeoRenderer;
 use Throwable;
@@ -13,7 +14,7 @@ use Throwable;
 require_once __DIR__ . '/DesignSystemCssBridge.php';
 
 /**
- * Deterministic server-side renderer for the page contract.
+ * Server-side renderer for the page contract. Explicit central themes resolve at render time.
  *
  * Security model:
  *  - the component type must exist in the code-owned registry;
@@ -39,6 +40,7 @@ final class Renderer
 
     public function document(array $document, string $cssHref, string $runtimeHref = '', string $pageUrl = '', bool $includeGlobalFooter = true): string
     {
+        $document = $this->resolveTheme($document);
         $tokens = $document['theme']['tokens'] ?? DesignTokens::defaults();
         $direction = $document['direction'] === 'rtl' ? 'rtl' : 'ltr';
         $title = (string) ($document['seo']['title'] ?: $document['title']);
@@ -73,10 +75,23 @@ final class Renderer
             }
         }
 
+        // EA_COMPONENT_LIBRARY_EXPANSION_V3: load a local, fixed interactive runtime only when needed.
+        $interactiveScript = '';
+        if ($this->hasInteractiveTools($document)) {
+            $interactiveHref = preg_replace(
+                '~asset_site/css/cms-pages\.css(?:\?.*)?$~',
+                'asset_site/js/cms-interactive-tools.js?v=a6931aa902c02028',
+                $cssHref
+            );
+            if (is_string($interactiveHref) && $interactiveHref !== $cssHref) {
+                $interactiveScript = '<script src="' . Html::e($interactiveHref) . '" defer></script>';
+            }
+        }
+
         // EA_GLOBAL_FOOTER_RENDERER_V1: use the same public footer as legacy pages.
-        return $head . $this->fragment($document, $includeGlobalFooter)
+        return $head . $this->fragmentResolved($document, $includeGlobalFooter)
             . ($includeGlobalFooter ? $this->sharedFooter($document) : '')
-            . $script . $cookieScript . '</body></html>';
+            . $script . $cookieScript . $interactiveScript . '</body></html>';
     }
 
     // EA_COOKIE_CONSENT_V1: lightweight document-level dependency detection.
@@ -87,6 +102,16 @@ final class Renderer
                 if (($component['type'] ?? '') === 'cookie-consent') {
                     return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    private function hasInteractiveTools(array $document): bool
+    {
+        foreach ($document['sections'] ?? [] as $section) {
+            foreach ($section['components'] ?? [] as $component) {
+                if (in_array($component['type'] ?? '', ['countdown', 'interactive-calculator'], true)) return true;
             }
         }
         return false;
@@ -103,7 +128,39 @@ final class Renderer
         return $this->hasMotion($document);
     }
 
+    /** Resolve only explicit opt-in pages; never write the saved snapshot or a database record.
+     * Missing or invalid active themes fall back to the page's original token document.
+     */
+    private function resolveTheme(array $document): array
+    {
+        if (($document['theme']['source'] ?? 'snapshot') !== 'central') {
+            return $document;
+        }
+        $locale = $document['locale'] ?? null;
+        if (!in_array($locale, ['fa', 'en'], true)) {
+            return $document;
+        }
+        try {
+            $active = (new TokenRepository())->defaultFor($locale);
+            $tokens = $active['tokens'] ?? null;
+            if (!is_array($tokens) || DesignTokens::errors($tokens) !== []) {
+                return $document;
+            }
+            // PHP arrays are passed by value. Section/component overrides and the
+            // saved theme identity remain untouched. Only effective render tokens change.
+            $document['theme']['tokens'] = DesignTokens::withDefaults($tokens);
+        } catch (Throwable $error) {
+            error_log('Page Studio: active theme unavailable; using saved page snapshot.');
+        }
+        return $document;
+    }
+
     public function fragment(array $document, bool $excludeLocalFooter = false): string
+    {
+        return $this->fragmentResolved($this->resolveTheme($document), $excludeLocalFooter);
+    }
+
+    private function fragmentResolved(array $document, bool $excludeLocalFooter): string
     {
         $tokens = $document['theme']['tokens'] ?? DesignTokens::defaults();
         $direction = $document['direction'] === 'rtl' ? 'rtl' : 'ltr';
@@ -125,12 +182,13 @@ final class Renderer
             'cms-section--' . $layout['width'],
             $this->visibilityClasses($section['visibility']['devices'])
         );
-        $style = sprintf(
-            '--cms-section-gap:%dpx;--cms-section-pad:%dpx;--cms-cols:%d;',
-            (int) $layout['gap'],
-            (int) $layout['paddingY'],
-            (int) $layout['columns']
-        );
+        // The editor's legacy default values represent inherited theme spacing.
+        // Explicit non-default values, including zero, remain local overrides.
+        $gap = (int) $layout['gap'];
+        $paddingY = (int) $layout['paddingY'];
+        $style = '--cms-section-gap:' . ($gap === 24 ? 'var(--ea-ds-section-gap,24px)' : $gap . 'px') . ';'
+            . '--cms-section-pad:' . ($paddingY === 72 ? 'var(--ea-ds-section-pad,72px)' : $paddingY . 'px') . ';'
+            . '--cms-cols:' . (int) $layout['columns'] . ';';
         $attributes = Html::attrs([
             'id' => 'section-' . $index,
             'class' => $classes,
@@ -215,13 +273,22 @@ final class Renderer
             $this->visibilityClasses($component['visibility']['devices'])
         );
         $style = $this->componentCss((string) $component['id'], $component, $sectionColumns);
-        $animation = $component['animation'] ?? [];
-        $motion = $animation['preset'] !== 'none'
+        $animation = is_array($component['animation'] ?? null) ? $component['animation'] : [];
+        // EA_COMPONENT_PARAMETER_UPGRADE_V7: use the existing animation contract.
+        $preset = $animation['preset'] ?? 'none';
+        // Legacy stored fade is the same visual effect as the current muted preset.
+        if ($preset === 'fade') $preset = 'muted';
+        $preset = is_string($preset) && in_array($preset, ['none', 'muted', 'rise', 'slide', 'scale', 'stagger'], true) ? $preset : 'none';
+        $duration = max(0, min(2000, (int) (is_numeric($animation['duration'] ?? null) ? $animation['duration'] : 480)));
+        $delay = max(0, min(2000, (int) (is_numeric($animation['delay'] ?? null) ? $animation['delay'] : 0)));
+        $easing = ($animation['easing'] ?? 'calm') === 'snappy' ? 'snappy' : 'calm';
+        $motion = $preset !== 'none'
             ? Html::attrs([
-                'data-cms-motion' => $animation['preset'],
-                'data-cms-duration' => (string) $animation['duration'],
-                'data-cms-delay' => (string) $animation['delay'],
-                'data-cms-easing' => $animation['easing'],
+                'data-cms-motion' => $preset,
+                'data-cms-duration' => (string) $duration,
+                'data-cms-delay' => (string) $delay,
+                'data-cms-easing' => $easing,
+                'style' => '--ea-motion-duration:' . $duration . 'ms;--ea-motion-delay:' . $delay . 'ms;',
             ])
             : '';
 
@@ -243,32 +310,43 @@ final class Renderer
         $selector = '[data-cms-id="' . $id . '"]';
         $rules = [];
         $overrides = $component['responsive'] ?? [];
-        $breakpoints = ['desktop' => '1024px', 'tablet' => '768px', 'mobile' => '0px'];
-
-        $span = $sectionColumns;
-        foreach (['mobile', 'tablet', 'desktop'] as $breakpoint) {
-            if (isset($overrides[$breakpoint]['columns'])) {
-                $span = max(1, min($sectionColumns, (int) $overrides[$breakpoint]['columns']));
-            }
+        // Match the three mutually exclusive device bands in cms-pages.css.
+        $breakpoints = [
+            'mobile' => '(width < 768px)',
+            'tablet' => '(768px <= width < 1024px)',
+            'desktop' => '(width >= 1024px)',
+        ];
+        foreach ($breakpoints as $breakpoint => $query) {
+            $override = $overrides[$breakpoint] ?? [];
+            $span = isset($override['columns'])
+                ? max(1, min($sectionColumns, (int) $override['columns']))
+                : $sectionColumns;
             $declarations = 'grid-column:span ' . $span . ';';
-            if (isset($overrides[$breakpoint]['align'])) {
-                $declarations .= '--cms-component-align:' . match ($overrides[$breakpoint]['align']) {
+            if (isset($override['align'])) {
+                $declarations .= '--cms-component-align:' . match ($override['align']) {
                     'center' => 'center', 'end' => 'flex-end', default => 'flex-start'
                 } . ';';
+                // The old custom property was never consumed by the stylesheet.
+                $align = match ($override['align']) {
+                    'center' => 'center', 'end' => 'end', default => 'start'
+                };
+                $declarations .= 'text-align:' . $align . ';';
             }
-            if (isset($overrides[$breakpoint]['size'])) {
-                $declarations .= '--cms-component-size:' . $overrides[$breakpoint]['size'] . ';';
+            if (isset($override['size'])) {
+                $declarations .= '--cms-component-size:' . $override['size'] . ';';
             }
-            if (($overrides[$breakpoint]['hide'] ?? false) === true) {
+            if (($override['hide'] ?? false) === true) {
                 $declarations .= 'display:none!important;';
             }
-            if ($breakpoint === 'desktop') {
-                $rules[] = $selector . '{' . $declarations . '}';
-            } elseif ($breakpoint === 'tablet') {
-                $rules[] = '@media (max-width:' . $breakpoints['desktop'] . '){' . $selector . '{' . $declarations . '}}';
-            } else {
-                $rules[] = '@media (max-width:' . $breakpoints['tablet'] . '){' . $selector . '{' . $declarations . '}}';
+            $inner = $selector . '{' . $declarations . '}';
+            if (isset($override['align'])) {
+                $justify = match ($override['align']) {
+                    'center' => 'center', 'end' => 'flex-end', default => 'flex-start'
+                };
+                // Preserve explicit per-component button alignment.
+                $inner .= $selector . ' .cms-actions:not([class*=" ea-buttonalign-"]){justify-content:' . $justify . ';}';
             }
+            $rules[] = '@media ' . $query . '{' . $inner . '}';
         }
         return implode('', $rules);
     }

@@ -3,6 +3,7 @@
 $p = $ctx['props'];
 $e = $ctx['e'];
 $variant = $ctx['variant'];
+$fa = ($ctx['locale'] ?? 'en') === 'fa';
 $tag = 'h' . $ctx['headingLevel'];
 $modules = is_array($p['modules'] ?? null) ? $p['modules'] : [];
 $topics = static function (array $module): array {
@@ -23,10 +24,10 @@ $topics = static function (array $module): array {
     </header>
 
     <?php if ($variant === 'table'): ?>
-        <div class="cms-curriculum__wrap">
+        <div class="cms-curriculum__wrap" role="region" tabindex="0" aria-label="<?= $fa ? 'سرفصل آموزشی' : 'Curriculum' ?>">
             <table class="cms-curriculum__table">
-                <caption class="sr-only"><?= $e($p['heading'] ?? 'Curriculum') ?></caption>
-                <thead><tr><th scope="col">Module</th><th scope="col">Focus</th><th scope="col">Topics</th><th scope="col">When</th></tr></thead>
+                <caption class="sr-only"><?= $e($p['heading'] ?? ($fa ? 'سرفصل آموزشی' : 'Curriculum')) ?></caption>
+                <thead><tr><th scope="col"><?= $fa ? 'بخش' : 'Module' ?></th><th scope="col"><?= $fa ? 'محور' : 'Focus' ?></th><th scope="col"><?= $fa ? 'موضوعات' : 'Topics' ?></th><th scope="col"><?= $fa ? 'زمان' : 'When' ?></th></tr></thead>
                 <tbody>
                 <?php foreach ($modules as $module): ?>
                     <tr>
