@@ -1,6 +1,7 @@
 import type { ComponentDefinition } from './types';
 
 const componentLabels: Record<string, string> = {
+  'image-banner': 'بنر تصویری', 'video-gallery': 'گالری ویدیو',
   flashcards: 'فلش کارت آموزشی', 'interactive-quiz': 'خودآزمایی چندگزینه‌ای', 'learning-objectives': 'اهداف و خروجی‌های یادگیری', 'interactive-hotspot': 'تصویر با نقاط تعاملی',
   countdown: 'شمارش معکوس رویداد', 'interactive-calculator': 'ماشین‌حساب تعاملی',
   'audio-player': 'پخش‌کننده صوت', 'before-after': 'مقایسه قبل و بعد',
@@ -25,6 +26,7 @@ const componentLabels: Record<string, string> = {
 };
 
 const componentDescriptions: Record<string, string> = {
+  'image-banner': 'تصویر بنر با یک دکمه اقدام.', 'video-gallery': 'مجموعه ویدیوها با پخش مستقیم و چیدمان واکنش‌گرا.',
   flashcards: 'تمرین یادآوری با نمایش مستقل پاسخ هر کارت.', 'interactive-quiz': 'تمرین سه‌گزینه‌ای با بازخورد فوری؛ بدون ثبت نمره.', 'learning-objectives': 'اهداف قابل سنجش و شواهد یادگیری.', 'interactive-hotspot': 'نقاط شماره‌دار روی تصویر با توضیحات قابل انتخاب.',
   countdown: 'شمارش معکوس تا تاریخ میلادی، ساعت و اختلاف زمانی مشخص.',
   'interactive-calculator': 'محاسبه زنده درصد، تخفیف، ضرب یا میانگین با دو مقدار.',
@@ -102,6 +104,7 @@ const categoryLabels: Record<string, string> = {
 };
 
 const variantLabels: Record<string, string> = {
+  'banner-below': 'دکمه زیر تصویر',
   'flashcard-grid': 'کارت‌های مرور', 'flashcard-list': 'فهرست مرور', 'quiz-cards': 'کارت‌های سؤال', 'quiz-compact': 'تمرین فشرده', 'objectives-grid': 'کارت‌های اهداف', 'objectives-list': 'فهرست اهداف', 'hotspot-below': 'تصویر و توضیحات زیر آن', 'hotspot-split': 'تصویر و توضیحات کنار هم',
   'countdown-cards': 'کارت‌های زمان', 'countdown-compact': 'شمارش فشرده', 'calculator-card': 'کارت محاسبه', 'calculator-inline': 'محاسبه دوبخشی',
   'side-by-side': 'کنار هم', 'image-toggle': 'جابه‌جایی تصویر',
@@ -120,6 +123,7 @@ const variantLabels: Record<string, string> = {
 };
 
 const fieldLabels: Record<string, string> = {
+  'mobile image': 'تصویر موبایل', 'banner aspect': 'نسبت تصویر بنر', 'banner position': 'موقعیت دکمه', 'banner shade': 'تیرگی روی تصویر', 'video url': 'نشانی ویدیو', poster: 'پوستر ویدیو',
   'option a': 'گزینه A', 'option b': 'گزینه B', 'option c': 'گزینه C', 'correct option': 'حرف گزینه صحیح (A/B/C)', explanation: 'توضیح پاسخ صحیح', evidence: 'شاهد یا معیار یادگیری', 'skill level': 'سطح مهارت', 'point x': 'موقعیت افقی از چپ (۰ تا ۱۰۰ درصد)', 'point y': 'موقعیت عمودی از بالا (۰ تا ۱۰۰ درصد)',
   'countdown date': 'تاریخ رویداد (میلادی)', 'countdown time': 'ساعت رویداد', 'countdown offset': 'اختلاف با UTC (ثابت)', 'expired text': 'پیام پایان زمان', 'calc operation': 'نوع محاسبه', 'calc value a': 'مقدار اولیه اول', 'calc value b': 'مقدار اولیه دوم',
   audioUrl: 'آدرس مستقیم فایل صوتی', transcript: 'متن کامل صوت', beforeImage: 'تصویر قبل', afterImage: 'تصویر بعد', beforeLabel: 'برچسب تصویر قبل', afterLabel: 'برچسب تصویر بعد',
@@ -146,6 +150,7 @@ export const categoryLabel = (value: string): string => categoryLabels[value] ??
 // stage09: searchable Persian aliases for component discovery.
 // Display labels and internal component IDs are intentionally unchanged.
 const componentSearchAliases: Record<string, string> = {
+  'image-banner': 'بنر تصویر تبلیغات', 'video-gallery': 'گالری فیلم ویدئو کلیپ',
   flashcards: 'فلش کارت مرور حفظ یادآوری flashcard recall', 'interactive-quiz': 'آزمون تست تمرین سوال پاسخ چندگزینه ای quiz assessment', 'learning-objectives': 'هدف آموزشی خروجی یادگیری شایستگی مهارت objectives outcome', 'interactive-hotspot': 'تصویر تعاملی نقطه توضیح نمودار hotspot annotation',
   countdown: 'شمارش معکوس زمان مهلت رویداد ثبت نام timer countdown deadline',
   'interactive-calculator': 'ماشین حساب محاسبه درصد تخفیف ضرب میانگین calculator percentage discount',
@@ -231,7 +236,7 @@ export const libraryGroups = [
   { id: 'navigation', label: 'ناوبری و فوتر', english: 'Navigation & footer', types: ['navbar', 'mega-menu', 'breadcrumbs', 'footer', 'social-links'] },
   { id: 'content', label: 'محتوا و کارت‌ها', english: 'Content & cards', types: ['rich-text', 'feature-grid', 'bento-grid', 'feature-showcase', 'accordion', 'faq', 'tabs', 'checklist', 'related-content', 'resources', 'glossary', 'content-index', 'callout', 'services', 'values'] },
   { id: 'education', label: 'آموزش و یادگیری', english: 'Education & learning', types: ['course-list', 'curriculum', 'schedule', 'pathways', 'flashcards', 'interactive-quiz', 'learning-objectives', 'instructor'] },
-  { id: 'media', label: 'تصویر و رسانه', english: 'Media', types: ['media-text', 'gallery', 'video', 'audio-player', 'before-after'] },
+  { id: 'media', label: 'تصویر و رسانه', english: 'Media', types: ['image-banner', 'video-gallery', 'media-text', 'gallery', 'video', 'audio-player', 'before-after'] },
   { id: 'people', label: 'افراد و سازمان‌ها', english: 'People & organizations', types: ['team', 'author', 'logos', 'partners', 'jobs', 'location'] },
   { id: 'trust', label: 'اعتبار و اعتمادسازی', english: 'Trust & credentials', types: ['quote', 'certificates', 'reviews', 'awards', 'case-studies', 'press'] },
   { id: 'stats', label: 'آمار و نمودار', english: 'Statistics & charts', types: ['stats', 'data-chart'] },
