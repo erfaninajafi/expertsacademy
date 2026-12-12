@@ -119,6 +119,12 @@ final class MediaRepository
              FROM tbl_studio_media WHERE deleted_at IS NULL
              ORDER BY created_at DESC LIMIT {$limit}"
         );
+        return $this->decorate($rows);
+    }
+
+    /** Shared URL/metadata normalization for the management catalogue. */
+    public function decorate(array $rows): array
+    {
         $base = self::publicAssetBase();
         foreach ($rows as &$row) {
             $row['url'] = $base . '/upload_site/' . ltrim((string) $row['storage_key'], '/');

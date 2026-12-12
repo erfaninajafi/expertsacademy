@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import type { MediaItem } from '../types';
+import type { MediaItem, MediaStats, MediaDeleteResult } from '../types';
 import './MediaLibraryWorkspace.css';
 
 type View = 'grid' | 'list';
@@ -7,6 +7,10 @@ type MediaFilter = 'all' | 'image' | 'video';
 
 type Props = {
   items: MediaItem[];
+  stats?: MediaStats;
+  onDelete?: (ids: string[]) => Promise<MediaDeleteResult>;
+  scanNotice?: string;
+  onRefresh?: () => void;
   mode: 'manage' | 'select';
   kind?: 'image' | 'video';
   onSelect?: (item: MediaItem) => void;
@@ -20,6 +24,17 @@ const IMAGE_FORMATS = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'i
 const VIDEO_FORMATS = ['video/mp4', 'video/webm'];
 const MAX_IMAGE = 32 * 1024 * 1024;
 const MAX_VIDEO = 256 * 1024 * 1024;
+
+export function formatMediaBytes(value: unknown): string {
+  if ((typeof value !== 'number' && typeof value !== 'string') || (typeof value === 'string' && !/^\d+$/.test(value))) return 'نامشخص';
+  const bytes = Number(value);
+  if (!Number.isSafeInteger(bytes) || bytes < 0) return 'نامشخص';
+  const units = ['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت', 'ترابایت'];
+  let amount = bytes;
+  let unit = 0;
+  while (amount >= 1024 && unit < units.length - 1) { amount /= 1024; unit++; }
+  return `${amount.toLocaleString('fa-IR', { maximumFractionDigits: unit === 0 ? 0 : 2 })} ${units[unit]}`;
+}
 
 function isVideo(item: MediaItem) { return item.mime_type.startsWith('video/'); }
 function isImage(item: MediaItem) { return item.mime_type.startsWith('image/'); }
@@ -61,9 +76,13 @@ function Thumbnail({ item, large = false }: { item: MediaItem; large?: boolean }
     onError={() => setFailed(true)} className="ea-media-thumb" />;
 }
 
-export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, onUpload,
-  onMeta, busy = false, allowVideoUpload = false }: Props) {
+export function MediaLibraryWorkspace({ items, stats, mode, kind = 'image', onSelect, onUpload,
+  onMeta, onDelete, scanNotice, onRefresh, busy = false, allowVideoUpload = false }: Props) {
   const [query, setQuery] = useState('');
+  const [unusedOnly, setUnusedOnly] = useState(false);
+  const [checked, setChecked] = useState<string[]>([]);
+  const [deleting, setDeleting] = useState(false);
+  const deleteLock = useRef(false);
   const [filter, setFilter] = useState<MediaFilter>('all');
   const [view, setView] = useState<View>('grid');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -78,7 +97,7 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
   const [saving, setSaving] = useState(false);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const inProgress = busy || uploading || saving;
+  const inProgress = busy || uploading || saving || deleting;
   const selecting = mode === 'select';
   const filterKind: MediaFilter = selecting ? kind : filter;
   const permitted = selecting && kind === 'video' ? VIDEO_FORMATS
@@ -90,12 +109,13 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
     const normalize = (text: string) => text.toLocaleLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200d]/g, ' ').replace(/\s+/g, ' ').trim();
     const needle = normalize(query);
     const filtered = items.filter(item => (
+      (!unusedOnly || selecting || item.in_use === false) &&
       (filterKind === 'all' || (filterKind === 'image' ? isImage(item) : isVideo(item))) &&
       (needle === '' || normalize(`${item.original_name} ${item.alt_text || ''} ${item.mime_type}`).includes(needle))
     ));
     if (sortByName) filtered.sort((a, b) => a.original_name.localeCompare(b.original_name, 'fa'));
     return filtered;
-  }, [items, filterKind, query, sortByName]);
+  }, [items, filterKind, query, sortByName, unusedOnly, selecting]);
   const selected = useMemo(() => visible.find(item => item.id === selectedId) ?? null, [visible, selectedId]);
 
   useEffect(() => {
@@ -105,6 +125,28 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
       setFocalY(selected.focal_y ?? 50);
     }
   }, [selected?.id, selected?.alt_text, selected?.focal_x, selected?.focal_y]);
+
+  const selectable = visible.filter(item => item.in_use === false).map(item => item.id);
+  const selectedIds = checked.filter(id => selectable.includes(id));
+  const allChecked = selectable.length > 0 && selectedIds.length === selectable.length;
+  useEffect(() => { setChecked([]); }, [items, query, filter, unusedOnly]);
+  const canDelete = !selecting && Boolean(onDelete) && !inProgress;
+  function toggle(id: string) {
+    if (!canDelete || !selectable.includes(id)) return;
+    setChecked(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
+  }
+  async function remove(ids: string[]) {
+    if (!canDelete || !onDelete || deleteLock.current || ids.length === 0 || ids.some(id => !selectable.includes(id))) return;
+    if (!window.confirm(`حذف دائمی ${ids.length.toLocaleString('fa-IR')} رسانه؟ فایل اصلی و نسخه‌های جانبی پاک می‌شوند و امکان بازیابی از کتابخانه وجود ندارد. ارجاع‌های خارج از Studio باید قبلاً بررسی شده باشند.`)) return;
+    deleteLock.current = true; setDeleting(true); setError(''); setNote('');
+    try {
+      const result = await onDelete(ids);
+      setChecked([]); setSelectedId(null);
+      if (result.cleanupFailedIds.length) setError(`حذف منطقی ${result.deletedIds.length} رسانه ثبت شد؛ پاک‌سازی فیزیکی ${result.cleanupFailedIds.length} رسانه کامل نشد. گزارش سرور را بررسی کنید.`);
+      else setNote(`${result.deletedIds.length.toLocaleString('fa-IR')} رسانه حذف شد؛ ${result.removedFiles.toLocaleString('fa-IR')} فایل فیزیکی پاک شد.`);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'حذف تأیید نشد؛ فهرست را تازه‌سازی کنید.'); }
+    finally { deleteLock.current = false; setDeleting(false); }
+  }
 
   function selectMedia(item: MediaItem) {
     setSelectedId(item.id);
@@ -189,11 +231,23 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
           <h3>کتابخانه رسانه‌ها</h3>
           <p>{selecting ? 'رسانه دلخواه را انتخاب کنید؛ جزئیات آن در کنار فهرست نمایش داده می‌شود.' : 'فایل‌ها را جست‌وجو، مشاهده و مدیریت کنید.'}</p>
         </div>
-        <div className="ea-media-stats" aria-label="تعداد رسانه‌ها">
+        <div className="ea-media-stats" aria-label="تعداد رسانه‌های دریافت‌شده">
           <span><strong>{images}</strong> تصویر</span>
           <span><strong>{videos}</strong> ویدئو</span>
+          {!selecting && stats && <span title="مجموع حجم ثبت‌شده فایل‌های اصلی فعال؛ بدون نسخه‌های بهینه، پوستر و فایل‌های حذف‌شده"><strong>{formatMediaBytes(stats.totalBytes)}</strong> حجم فایل‌های اصلی</span>}
         </div>
       </div>
+      {!selecting && <div className="ea-media-management">
+        {stats?.diskBytes !== undefined && <p>حجم فایل‌های فعال روی دیسک (شامل پوستر و نسخه‌های بهینه): <strong>{formatMediaBytes(stats.diskBytes)}</strong>{Boolean(stats.unknownDiskCount) && ` · ${stats.unknownDiskCount} مورد نامشخص`}</p>}
+        <p>وابستگی‌ها در محتوای ذخیره‌شده Studio و تاریخچه بررسی می‌شوند؛ لینک‌های خارج از Studio قابل تشخیص نیستند.</p>
+        {scanNotice && <p role="status">{scanNotice}</p>}
+        <div className="ea-media-bulk">
+          <label><input type="checkbox" checked={unusedOnly} disabled={inProgress || !items.some(item => item.in_use !== undefined)} onChange={e => setUnusedOnly(e.target.checked)} /> فقط استفاده‌نشده</label>
+          <label><input type="checkbox" checked={allChecked} disabled={!canDelete || selectable.length === 0} onChange={() => setChecked(allChecked ? [] : selectable)} /> انتخاب همه موارد قابل حذف در فهرست ({selectable.length.toLocaleString('fa-IR')})</label>
+          <button type="button" className="ea-media-danger" disabled={!canDelete || selectedIds.length === 0} onClick={() => void remove(selectedIds)}>حذف انتخاب‌شده‌ها ({selectedIds.length.toLocaleString('fa-IR')})</button>
+          {onRefresh && <button type="button" className="ea-media-secondary" disabled={inProgress} onClick={onRefresh}>بازبینی وابستگی‌ها</button>}
+        </div>
+      </div>}
       <div className="ea-media-toolbar">
         <div className="ea-media-search-row">
           <label className="ea-media-search"><span aria-hidden="true">⌕</span>
@@ -221,13 +275,18 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
             aria-pressed={view === 'list'} title="نمای فهرستی">☷</button>
         </div>
       </div>
-      <div className="ea-media-results" role="status">{visible.length.toLocaleString('fa-IR')} فایل {query ? 'مطابق جستجو' : 'در فهرست'}</div>
+      <div className="ea-media-results" role="status">{visible.length.toLocaleString('fa-IR')} فایل {query ? 'مطابق جستجو' : 'در فهرست'}
+        {!selecting && stats && <> · کل رسانه‌های فعال: {stats.totalCount.toLocaleString('fa-IR')}{stats.totalCount > items.length && ' (فقط بخشی از کتابخانه بارگذاری شده است)'}</>}
+      </div>
       <div className="ea-media-columns">
         <div className="ea-media-main">
           {visible.length > 0 ? (
             <ul className={`ea-media-gallery ea-media-gallery--${view}`} aria-label="فایل‌های رسانه">
               {visible.map((item) => (
                 <li key={item.id}>
+                  {!selecting && <div className="ea-media-selection">
+                    <label><input type="checkbox" aria-label={`انتخاب ${item.original_name}`} checked={selectedIds.includes(item.id)} disabled={!canDelete || item.in_use !== false} onChange={() => toggle(item.id)} /> {item.in_use === false ? 'استفاده‌نشده' : item.in_use === true ? 'محافظت‌شده' : 'بررسی‌نشده'}</label>
+                  </div>}
                   <button type="button" className={`ea-media-item ${selectedId === item.id ? 'is-selected' : ''}`}
                     disabled={inProgress} aria-pressed={selectedId === item.id}
                     onClick={() => selectMedia(item)} title={item.original_name}>
@@ -236,7 +295,7 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
                     </div>
                     <div className="ea-media-item-text">
                       <strong>{item.original_name}</strong>
-                      <small>{item.width && item.height ? `${item.width} × ${item.height} پیکسل` : item.mime_type}</small>
+                      <small>{item.width && item.height ? `${item.width} × ${item.height} پیکسل` : item.mime_type} · {formatMediaBytes(item.size_bytes)}</small>
                     </div>
                   </button>
                 </li>
@@ -257,8 +316,14 @@ export function MediaLibraryWorkspace({ items, mode, kind = 'image', onSelect, o
               <h4 title={selected.original_name}>{selected.original_name}</h4>
               <dl className="ea-media-meta">
                 <div><dt>نوع فایل</dt><dd>{selected.mime_type}</dd></div>
+                <div><dt>حجم فایل اصلی</dt><dd>{formatMediaBytes(selected.size_bytes)}</dd></div>
                 {selected.width && selected.height && <div><dt>ابعاد</dt><dd>{selected.width} × {selected.height}</dd></div>}
               </dl>
+              {!selecting && <div className="ea-media-management-detail">
+                <p>حجم روی دیسک: {formatMediaBytes(selected.disk_bytes)}</p>
+                <p>{selected.in_use === false ? 'در محتوای ذخیره‌شده Studio ارجاعی یافت نشد.' : selected.in_use === true ? 'حذف مجاز نیست: ' + (selected.usage_sources ?? []).map(key => ({page_history:'صفحات و تاریخچه', usage_index:'نمایه استفاده', templates:'قالب‌ها', presets:'پیش‌تنظیم‌ها', themes:'تم‌ها', theme_drafts:'پیش‌نویس تم', component_versions:'نسخه کامپوننت', proposals:'پیشنهادها', component_docs:'مستندات', unsafe_storage:'مسیر یا حجم نامعتبر'} as Record<string,string>)[key] ?? key).join('، ') : 'وابستگی بررسی نشده است.'}</p>
+                <button type="button" className="ea-media-danger" disabled={!canDelete || selected.in_use !== false} onClick={() => void remove([selected.id])}>حذف دائمی این رسانه</button>
+              </div>}
               {selecting && onSelect && (
                 <button type="button" className="ea-media-primary" disabled={inProgress}
                   onClick={() => onSelect(selected)}>{kind === 'video' ? 'انتخاب این ویدئو' : 'انتخاب این تصویر'}</button>

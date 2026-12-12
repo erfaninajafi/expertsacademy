@@ -1,7 +1,7 @@
 // EA_MEDIA_PHASE5_FRONTEND_V1_20261206
 import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useState, type ReactNode } from 'react';
-import type { MediaItem } from '../types';
+import type { MediaItem, MediaStats, MediaDeleteResult } from '../types';
 import { permissionLabel, roleLabel, statusLabel } from '../i18n';
 import { PublishIssueDetails } from './PublishIssueDetails';
 import { MediaLibraryWorkspace } from './MediaLibraryWorkspace';
@@ -112,18 +112,22 @@ interface MediaProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: MediaItem[];
+  stats?: MediaStats;
+  onDelete?: (ids: string[]) => Promise<MediaDeleteResult>;
+  scanNotice?: string;
+  onRefresh?: () => void;
   onUpload: (file: File, alt: string) => Promise<void>;
   onMeta?: (id: string, alt: string, focalX: number, focalY: number) => Promise<void>;
   busy: boolean;
 }
 
 // EA_MEDIA_UI_V1: media manager (no backend or media record mutations).
-export function MediaDialog({ open, onOpenChange, items, onUpload, onMeta, busy }: MediaProps) {
+export function MediaDialog({ open, onOpenChange, items, stats, onUpload, onMeta, busy, onDelete, scanNotice, onRefresh }: MediaProps) {
   return (
     <Modal open={open} onOpenChange={onOpenChange} title="مدیریت رسانه‌ها"
       description="تصاویر و ویدئوها را جست‌وجو، آپلود و مدیریت کنید." wide>
-      <MediaLibraryWorkspace mode="manage" items={items} busy={busy}
-        onUpload={onUpload} onMeta={onMeta} allowVideoUpload={true} />
+      <MediaLibraryWorkspace mode="manage" items={items} stats={stats} busy={busy}
+        onUpload={onUpload} onMeta={onMeta} allowVideoUpload={true} onDelete={onDelete} scanNotice={scanNotice} onRefresh={onRefresh} />
     </Modal>
   );
 }

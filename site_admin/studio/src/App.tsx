@@ -10,6 +10,8 @@ import type {
   ComponentDefinition,
   Device,
   MediaItem,
+  MediaStats,
+  MediaDeleteResult,
   PageDocument,
   PageRecord,
   PageSummary,
@@ -23,7 +25,8 @@ import { Library } from './components/Library';
 import { Canvas } from './components/Canvas';
 import { Inspector } from './components/Inspector';
 import { Preview } from './components/Preview';
-import { CreatePageDialog, MediaDialog, PermissionsDialog, PublishingDialog, Modal } from './components/Dialogs';
+import { CreatePageDialog, MediaDialog, PublishingDialog, Modal } from './components/Dialogs';
+import { RoleManagementPanel } from './components/RoleManagementPanel';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DesignSystemManager } from './components/DesignSystemWorkbench';
 import { ComponentStudio } from './components/ComponentStudio';
@@ -94,7 +97,7 @@ function AppShell() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [qualityChecks, setQualityChecks] = useState<QualityChecks | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [permissionsOpen, setpermissionsOpen] = useState(false);
+  const [roleManagementOpen, setRoleManagementOpen] = useState(false);
   const [permissionData, setpermissionsData] = useState<{ users: RoleUser[]; roles: string[]; matrix: Record<string, string[]> }>({
     users: [], roles: [], matrix: {},
   });
@@ -102,6 +105,20 @@ function AppShell() {
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [mediaOpen, setMediaOpen] = useState(false);
   const [media, setMedia] = useState<MediaItem[]>([]);
+  const [mediaStats, setMediaStats] = useState<MediaStats | undefined>(undefined);
+  const [managedMedia, setManagedMedia] = useState<{ items: MediaItem[]; stats: MediaStats } | null>(null);
+  const [mediaScanError, setMediaScanError] = useState('');
+  const [mediaScanVersion, setMediaScanVersion] = useState(0);
+  const canManageMedia = can('media.manage');
+  useEffect(() => {
+    if (!mediaOpen || !canManageMedia) return;
+    let active = true;
+    setManagedMedia(null); setMediaScanError('');
+    api.get<{ items: MediaItem[]; stats: MediaStats }>('media_management').then(value => {
+      if (active) setManagedMedia(value);
+    }).catch(error => { if (active) setMediaScanError(error instanceof Error ? error.message : 'بررسی وابستگی‌ها ناموفق بود.'); });
+    return () => { active = false; };
+  }, [api, mediaOpen, canManageMedia, media, mediaScanVersion]);
   const [validation, setValidation] = useState<ValidationResult | null>(null);
   const [conflict, setConflict] = useState(false);
   const [recovery, setRecovery] = useState<DraftBackup | null>(null);
@@ -154,11 +171,12 @@ function AppShell() {
       try {
         const [registryResponse, mediaResponse, themesResponse] = await Promise.all([
           api.get<{ components: ComponentDefinition[] }>('registry'),
-          api.get<{ items: MediaItem[] }>('media'),
+          api.get<{ items: MediaItem[]; stats?: MediaStats }>('media'),
           api.get<{ items: ThemeRecord[] }>('themes'),
         ]);
         setRegistry(registryResponse.components.map(localizeComponent));
         setMedia(mediaResponse.items);
+        setMediaStats(mediaResponse.stats);
         setThemes(themesResponse.items);
         await refreshPages();
       } catch (error) {
@@ -500,7 +518,7 @@ function AppShell() {
     try {
       const response = await api.get<{ users: RoleUser[]; roles: string[]; matrix: Record<string, string[]> }>('permissions');
       setpermissionsData(response);
-      setpermissionsOpen(true);
+      setRoleManagementOpen(true);
     } catch (error) {
       notify('error', error instanceof Error ? error.message : 'بارگذاری دسترسی‌ها ممکن نشد.');
     }
@@ -616,11 +634,13 @@ function AppShell() {
     if (!begin('upload')) throw new Error('عملیات دیگری در حال انجام است؛ دوباره تلاش کنید.');
     try {
       await api.send('media', 'PUT', { alt, focalX, focalY }, id);
-      const response = await api.get<{ items: MediaItem[] }>('media');
+      const response = await api.get<{ items: MediaItem[]; stats?: MediaStats }>('media');
       setMedia(response.items);
+      setMediaStats(response.stats);
       notify('ok', 'اطلاعات تصویر ذخیره شد.');
     } catch (error) {
       notify('error', error instanceof Error ? error.message : 'ذخیرهٔ اطلاعات تصویر ممکن نشد.');
+      throw error;
     } finally {
       end();
     }
@@ -631,8 +651,9 @@ function AppShell() {
       if (!begin('upload')) throw new Error('عملیات دیگری در حال انجام است؛ دوباره تلاش کنید.');
       try {
         await api.upload(file, alt);
-        const response = await api.get<{ items: MediaItem[] }>('media');
+        const response = await api.get<{ items: MediaItem[]; stats?: MediaStats }>('media');
         setMedia(response.items);
+        setMediaStats(response.stats);
         // EA_MEDIA_PHASE5_FRONTEND_V1_20261206: do not claim a video upload is an image upload.
         notify('ok', file.type.startsWith('video/')
           ? 'ویدئو به کتابخانه اضافه شد؛ آن را در فیلد ویدئو انتخاب کنید.'
@@ -647,6 +668,27 @@ function AppShell() {
     },
     [api, begin, end],
   );
+
+  const handleMediaDelete = async (ids: string[]): Promise<MediaDeleteResult> => {
+    if (!canManageMedia || useEditor.getState().dirty || recovery || conflict || !managedMedia) throw new Error('ابتدا پیش‌نویس و بررسی وابستگی‌ها را تعیین تکلیف کنید.');
+    if (!begin('upload')) throw new Error('عملیات دیگری در حال انجام است.');
+    try {
+      const result = await api.send<MediaDeleteResult>('media_delete', 'POST', { ids, confirm: true });
+      const removed = new Set(result.deletedIds);
+      setMedia(current => current.filter(item => !removed.has(item.id)));
+      setManagedMedia(null);
+      setMediaScanVersion(v => v + 1);
+      // A failure refreshing the picker must not turn a committed deletion into a false failure.
+      try {
+        const response = await api.get<{ items: MediaItem[]; stats?: MediaStats }>('media');
+        setMedia(response.items); setMediaStats(response.stats);
+      } catch { notify('error', 'حذف ثبت شد؛ به‌روزرسانی فهرست ناموفق بود. صفحه را تازه‌سازی کنید.'); }
+      return result;
+    } catch (error) {
+      setManagedMedia(null); setMediaScanVersion(v => v + 1);
+      throw error;
+    } finally { end(); }
+  };
 
   saveRef.current = handleSave;
 
@@ -701,7 +743,7 @@ function AppShell() {
           className="btn btn-sm btn-outline-primary"
           onClick={() => void openPermissions()}
         >
-          نقش‌ها
+          مدیریت کاربران و نقش‌ها
         </button>,
         roleActionRoot
       )}
@@ -962,7 +1004,12 @@ function AppShell() {
       )}
 
       {mediaOpen && (
-        <MediaDialog open={mediaOpen} onOpenChange={setMediaOpen} items={media} onUpload={handleUpload} onMeta={handleMediaMeta} busy={busy === 'upload'} />
+        <MediaDialog open={mediaOpen} onOpenChange={open => { if (busy === null) { setMediaOpen(open); if (!open) setManagedMedia(null); } }}
+          items={managedMedia?.items ?? media} stats={managedMedia?.stats ?? mediaStats}
+          onUpload={handleUpload} onMeta={canManageMedia ? handleMediaMeta : undefined} busy={busy !== null}
+          onDelete={canManageMedia && managedMedia && !dirty && !recovery && !conflict ? handleMediaDelete : undefined}
+          scanNotice={!canManageMedia ? 'مجوز مدیریت و حذف رسانه ندارید.' : mediaScanError || (!managedMedia ? 'در حال بررسی وابستگی‌های رسانه‌ها…' : dirty || recovery || conflict ? 'برای حذف، ابتدا تغییرات ذخیره‌نشده را تعیین تکلیف کنید.' : '')}
+          onRefresh={canManageMedia ? () => { setManagedMedia(null); setMediaScanVersion(v => v + 1); } : undefined} />
       )}
       <Modal
         open={legacyLanguageTarget !== null}
@@ -1021,13 +1068,13 @@ function AppShell() {
           onPreviewLink={handlePreviewLink}
         />
       )}
-      <PermissionsDialog
-        open={permissionsOpen}
-        onOpenChange={setpermissionsOpen}
+      <RoleManagementPanel
+        open={roleManagementOpen && canManageUsers}
+        onClose={() => setRoleManagementOpen(false)}
         users={permissionData.users}
         roles={permissionData.roles}
         matrix={permissionData.matrix}
-        canManage={canManageUsers}
+        currentUserId={config.actor.id}
         busy={busy !== null}
         onAssign={handleAssignRole}
       />

@@ -16,11 +16,13 @@ use ExpertsAcademy\Studio\Repo\PreviewTokenRepository;
 use ExpertsAcademy\Studio\Repo\RedirectRepository;
 use ExpertsAcademy\Studio\Repo\RoleRepository;
 use ExpertsAcademy\Studio\Problem;
+use ExpertsAcademy\Studio\Db;
 use ExpertsAcademy\Studio\Registry\ComponentRegistry;
 use ExpertsAcademy\Studio\Repo\AuditRepository;
 use ExpertsAcademy\Studio\Repo\ComponentStudioRepository;
 use ExpertsAcademy\Studio\Repo\DesignSystemRepository;
 use ExpertsAcademy\Studio\Repo\MediaRepository;
+use ExpertsAcademy\Studio\Repo\MediaManagement;
 use ExpertsAcademy\Studio\Repo\PageRepository;
 use ExpertsAcademy\Studio\Repo\TemplateRepository;
 use ExpertsAcademy\Studio\Repo\TokenRepository;
@@ -47,6 +49,12 @@ try {
     $locale = in_array($_GET['locale'] ?? null, ['fa', 'en'], true) ? (string) $_GET['locale'] : 'en';
 
     if ($method === 'GET') {
+        if ($resource === 'media_management') {
+            Auth::requirePermission($actor, 'media.manage');
+            MediaManagement::lock();
+            Http::json(['ok' => true] + (new MediaManagement())->listing());
+        }
+        if ($resource === 'design') MediaManagement::lock();
         $response = match ($resource) {
             'session' => [
                 'actor' => $actor,
@@ -71,7 +79,17 @@ try {
             ],
             'themes' => ['items' => $tokens->themes()],
             'tokens' => ['items' => $tokens->versions()],
-            'media' => ['items' => $media->listing()],
+            'media' => (static function () use ($media): array {
+                // Count all active originals, not only the bounded listing.
+                $totals = Db::one('SELECT COUNT(*) AS total_count, COALESCE(SUM(size_bytes), 0) AS total_bytes FROM tbl_studio_media WHERE deleted_at IS NULL');
+                return [
+                    'items' => $media->listing(),
+                    'stats' => [
+                        'totalCount' => (int) ($totals['total_count'] ?? 0),
+                        'totalBytes' => (string) ($totals['total_bytes'] ?? '0'),
+                    ],
+                ];
+            })(),
             'templates' => ['items' => $templates->listing((int) $actor['id'])],
             'template' => ['template' => $templates->get(
                 Uuid::require($_GET['id'] ?? null),
@@ -126,6 +144,9 @@ try {
     Auth::csrf(isset($_SERVER['HTTP_X_CSRF_TOKEN']) && is_string($_SERVER['HTTP_X_CSRF_TOKEN'])
         ? $_SERVER['HTTP_X_CSRF_TOKEN'] : null);
 
+    // Serialize writes after CSRF verification; do not hold this lock for normal read-only requests.
+    MediaManagement::lock();
+
     if ($resource === 'media' && $method === 'POST') {
         Auth::requirePermission($actor, 'media.upload');
         RateLimiter::guard('media.upload', (string) $actor['id'], 30, 60);
@@ -138,6 +159,18 @@ try {
     }
 
     $body = Http::body();
+    if ($resource === 'media_delete' && $method === 'POST') {
+        Auth::requirePermission($actor, 'media.manage');
+        Http::only($body, ['ids', 'confirm']);
+        if (($body['confirm'] ?? null) !== true || !is_array($body['ids'] ?? null)) {
+            throw new Problem(422, 'تأیید حذف دائمی و شناسه رسانه‌ها الزامی است.');
+        }
+        RateLimiter::guard('media.delete', (string) $actor['id'], 20, 60);
+        Http::json(['ok' => true] + (new MediaManagement())->delete($body['ids'], (string) $actor['id']));
+    }
+    if (in_array($resource, ['pages', 'preset', 'design', 'themes', 'component_meta'], true)) {
+        MediaManagement::assertNoDeletedReferences($body);
+    }
 
     if ($resource === 'validate' && $method === 'POST') {
         Http::only($body, ['document']);

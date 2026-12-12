@@ -309,6 +309,10 @@ export interface ThemeRecord {
 export interface MediaItem {
   id: string;
   original_name: string;
+  size_bytes?: number | string;
+  disk_bytes?: number | null;
+  in_use?: boolean;
+  usage_sources?: string[];
   mime_type: string;
   alt_text: string;
   url: string;
@@ -318,6 +322,13 @@ export interface MediaItem {
   height: number | null;
   focal_x?: number;
   focal_y?: number;
+}
+
+export interface MediaStats {
+  totalCount: number;
+  totalBytes: string;
+  diskBytes?: number;
+  unknownDiskCount?: number;
 }
 
 export interface MediaRecord extends MediaItem {
@@ -367,6 +378,8 @@ export interface RoleUser {
   id: string;
   username: string;
   role: string;
+  role_source?: 'assigned' | 'legacy';
+  updated_at?: string | null;
   permissions: string[];
 }
 
@@ -389,3 +402,5 @@ export interface TemplateSummary {
 export interface TemplateDetail extends TemplateSummary {
   document: PageDocument;
 }
+
+export interface MediaDeleteResult { deletedIds: string[]; removedFiles: number; cleanupFailedIds: string[]; }

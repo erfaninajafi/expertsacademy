@@ -130,3 +130,18 @@
   .ea-media-detail-actions { grid-template-columns:1fr; }
   .ea-media-drop .ea-media-secondary { width:100%; }
 }
+
+/* Media management: independent checkboxes, no nested interactive controls. */
+.ea-media-gallery > li {min-width:0;display:flex;flex-direction:column;}
+.ea-media-gallery > li > .ea-media-item {height:auto;flex:1;}
+.ea-media-management {margin-bottom:10px;}
+.ea-media-management {display:grid;gap:8px;padding:12px;border:1px solid #dce3ec;border-radius:12px;background:#f8fafc;color:#334155;font-size:12px;}
+.ea-media-management p,.ea-media-management-detail p {margin:0;line-height:1.75;overflow-wrap:anywhere;}
+.ea-media-bulk {display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+.ea-media-bulk label,.ea-media-selection label {display:flex;align-items:center;gap:6px;cursor:pointer;line-height:1.6;}
+.ea-media-selection {padding:5px 8px;font-size:11px;color:#475569;}
+.ea-media-selection input,.ea-media-bulk input {width:16px;height:16px;accent-color:#4338ca;flex-shrink:0;}
+.ea-media-danger {border:1px solid #fca5a5;background:#fff;color:#b91c1c;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;}
+.ea-media-danger:hover:not(:disabled) {background:#fef2f2;}
+.ea-media-danger:disabled {opacity:.45;cursor:not-allowed;}
+.ea-media-management-detail {display:grid;gap:7px;padding:8px 0;font-size:12px;}
