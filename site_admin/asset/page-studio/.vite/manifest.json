@@ -1,11 +1,98 @@
 {
+  "../../asset_site/studio/fonts/estedad-variable.woff2": {
+    "file": "assets/estedad-variable-CFvC3bjT.woff2",
+    "src": "../../asset_site/studio/fonts/estedad-variable.woff2"
+  },
+  "../../asset_site/studio/fonts/fraunces.woff2": {
+    "file": "assets/fraunces-CpgM_E_X.woff2",
+    "src": "../../asset_site/studio/fonts/fraunces.woff2"
+  },
+  "../../asset_site/studio/fonts/inter-variable.woff2": {
+    "file": "assets/inter-variable-DiVDrmQJ.woff2",
+    "src": "../../asset_site/studio/fonts/inter-variable.woff2"
+  },
+  "../../asset_site/studio/fonts/manrope.woff2": {
+    "file": "assets/manrope-Cjl_bgWk.woff2",
+    "src": "../../asset_site/studio/fonts/manrope.woff2"
+  },
+  "../../asset_site/studio/fonts/poppins-bold.ttf": {
+    "file": "assets/poppins-bold-CdT-0Mts.ttf",
+    "src": "../../asset_site/studio/fonts/poppins-bold.ttf"
+  },
+  "../../asset_site/studio/fonts/poppins-medium.ttf": {
+    "file": "assets/poppins-medium-1iPSBYoM.ttf",
+    "src": "../../asset_site/studio/fonts/poppins-medium.ttf"
+  },
+  "../../asset_site/studio/fonts/poppins-regular.ttf": {
+    "file": "assets/poppins-regular-B2YTLo9r.ttf",
+    "src": "../../asset_site/studio/fonts/poppins-regular.ttf"
+  },
+  "../../asset_site/studio/fonts/sahel-variable.woff2": {
+    "file": "assets/sahel-variable-B1OlboQ2.woff2",
+    "src": "../../asset_site/studio/fonts/sahel-variable.woff2"
+  },
+  "../../asset_site/studio/fonts/samim-bold.woff2": {
+    "file": "assets/samim-bold-CeR0Nhve.woff2",
+    "src": "../../asset_site/studio/fonts/samim-bold.woff2"
+  },
+  "../../asset_site/studio/fonts/samim-medium.woff2": {
+    "file": "assets/samim-medium-BOj8Dkr1.woff2",
+    "src": "../../asset_site/studio/fonts/samim-medium.woff2"
+  },
+  "../../asset_site/studio/fonts/samim-regular.woff2": {
+    "file": "assets/samim-regular-DxbncAR-.woff2",
+    "src": "../../asset_site/studio/fonts/samim-regular.woff2"
+  },
+  "../../asset_site/studio/fonts/shabnam-bold.woff2": {
+    "file": "assets/shabnam-bold-C6MDpycz.woff2",
+    "src": "../../asset_site/studio/fonts/shabnam-bold.woff2"
+  },
+  "../../asset_site/studio/fonts/shabnam-medium.woff2": {
+    "file": "assets/shabnam-medium-DNmzH3VD.woff2",
+    "src": "../../asset_site/studio/fonts/shabnam-medium.woff2"
+  },
+  "../../asset_site/studio/fonts/shabnam-regular.woff2": {
+    "file": "assets/shabnam-regular-Ci_87ogH.woff2",
+    "src": "../../asset_site/studio/fonts/shabnam-regular.woff2"
+  },
+  "../../asset_site/studio/fonts/vazirmatn-variable.woff2": {
+    "file": "assets/vazirmatn-variable-BeciDpKm.woff2",
+    "src": "../../asset_site/studio/fonts/vazirmatn-variable.woff2"
+  },
+  "../asset/fonts/iransans-light.woff": {
+    "file": "assets/iransans-light-DgHXpUqm.woff",
+    "src": "../asset/fonts/iransans-light.woff"
+  },
+  "../asset/fonts/iransans.woff": {
+    "file": "assets/iransans-Bx9IZLGi.woff",
+    "src": "../asset/fonts/iransans.woff"
+  },
   "src/main.tsx": {
-    "file": "assets/main-CO0caS0h.js",
+    "file": "assets/main-wfHvyUh0.js",
     "name": "main",
     "src": "src/main.tsx",
     "isEntry": true,
     "css": [
-      "assets/main-CycB5BvO.css"
+      "assets/main-BzMqN4Q_.css"
+    ],
+    "assets": [
+      "assets/vazirmatn-variable-BeciDpKm.woff2",
+      "assets/sahel-variable-B1OlboQ2.woff2",
+      "assets/shabnam-regular-Ci_87ogH.woff2",
+      "assets/shabnam-medium-DNmzH3VD.woff2",
+      "assets/shabnam-bold-C6MDpycz.woff2",
+      "assets/samim-regular-DxbncAR-.woff2",
+      "assets/samim-medium-BOj8Dkr1.woff2",
+      "assets/samim-bold-CeR0Nhve.woff2",
+      "assets/estedad-variable-CFvC3bjT.woff2",
+      "assets/inter-variable-DiVDrmQJ.woff2",
+      "assets/poppins-regular-B2YTLo9r.ttf",
+      "assets/poppins-medium-1iPSBYoM.ttf",
+      "assets/poppins-bold-CdT-0Mts.ttf",
+      "assets/manrope-Cjl_bgWk.woff2",
+      "assets/fraunces-CpgM_E_X.woff2",
+      "assets/iransans-Bx9IZLGi.woff",
+      "assets/iransans-light-DgHXpUqm.woff"
     ]
   }
 }

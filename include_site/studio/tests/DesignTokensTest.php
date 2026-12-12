@@ -36,4 +36,28 @@ final class DesignTokensTest extends TestCase
         self::assertStringNotContainsString('<script', $css);
         self::assertStringNotContainsString('</style>', $css);
     }
+
+    public function testPersianAndLatinFontCatalogTokensAreAcceptedAndMapped(): void
+    {
+        foreach (['vazirmatn', 'iransans', 'sahel', 'shabnam', 'samim', 'estedad'] as $font) {
+            $tokens = DesignTokens::defaults();
+            $tokens['typography']['rtl'] = $font;
+            self::assertSame([], DesignTokens::errors($tokens), 'Invalid Persian font token: ' . $font);
+        }
+
+        foreach (['editorial', 'fraunces', 'manrope', 'inter', 'poppins', 'system'] as $font) {
+            $tokens = DesignTokens::defaults();
+            $tokens['typography']['latin'] = $font;
+            self::assertSame([], DesignTokens::errors($tokens), 'Invalid Latin font token: ' . $font);
+        }
+
+        $tokens = DesignTokens::defaults();
+        $tokens['typography']['rtl'] = 'vazirmatn';
+        $tokens['typography']['latin'] = 'inter';
+        $css = DesignTokens::css($tokens);
+        self::assertStringContainsString("--cms-font-rtl:'Vazirmatn'", $css);
+        self::assertStringContainsString("--cms-font-latin:'Inter'", $css);
+
+    }
+
 }

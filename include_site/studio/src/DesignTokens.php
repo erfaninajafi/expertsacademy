@@ -69,7 +69,7 @@ final class DesignTokens
                 ],
             ],
             'typography' => [
-                'latin' => 'editorial', 'rtl' => 'academy',
+                'latin' => 'editorial', 'rtl' => 'vazirmatn',
                 'base' => 17, 'display' => 80, 'heading' => 48,
                 'scale' => 1.24, 'lineHeight' => 1.7,
                 'weights' => ['regular' => 400, 'medium' => 500, 'semibold' => 600, 'bold' => 700],
@@ -163,8 +163,12 @@ final class DesignTokens
         if (!is_array($typography)) {
             $errors['tokens.typography'] = 'Typography tokens are required.';
         } else {
+            $fontOptions = [
+                'latin' => ['editorial','fraunces','academy','manrope','system','inter','poppins'],
+                'rtl' => ['editorial','academy','manrope','system','vazirmatn','iransans','sahel','shabnam','samim','estedad'],
+            ];
             foreach (['latin','rtl'] as $key) {
-                if (!in_array($typography[$key] ?? null, ['editorial','academy','manrope','system'], true)) {
+                if (!in_array($typography[$key] ?? null, $fontOptions[$key], true)) {
                     $errors["tokens.typography.$key"] = 'Unknown font family token.';
                 }
             }
@@ -316,10 +320,20 @@ final class DesignTokens
     private static function fontStack(string $token): string
     {
         return match ($token) {
-            'academy'  => "'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif",
-            'manrope'  => "'Manrope', 'Helvetica Neue', system-ui, sans-serif",
-            'system'   => "system-ui, -apple-system, 'Segoe UI', sans-serif",
-            default    => "'Fraunces', 'Iowan Old Style', Georgia, 'Times New Roman', serif",
+            'vazirmatn', 'academy' => "'Vazirmatn', Tahoma, Arial, sans-serif",
+            'iransans' => "'IRANSans', Tahoma, Arial, sans-serif",
+            'sahel' => "'Sahel', Tahoma, Arial, sans-serif",
+            'shabnam' => "'Shabnam', Tahoma, Arial, sans-serif",
+            'samim' => "'Samim', Tahoma, Arial, sans-serif",
+            'estedad' => "'Estedad', Tahoma, Arial, sans-serif",
+
+            'inter' => "'Inter', Arial, sans-serif",
+            'poppins' => "'Poppins', Arial, sans-serif",
+            'fraunces' => "'Fraunces', 'Iowan Old Style', Georgia, serif",
+            'editorial' => "Georgia, 'Times New Roman', serif",
+            'manrope' => "'Manrope', 'Helvetica Neue', system-ui, sans-serif",
+            'system' => "system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif",
+            default => "Georgia, 'Times New Roman', serif",
         };
     }
 

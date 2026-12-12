@@ -6,7 +6,8 @@ import { deviceLabel } from '../i18n';
 type Tone = 'ok' | 'error' | 'info';
 type Notify = (tone: Tone, message: string) => void;
 
-const FONTS = ['editorial', 'academy', 'manrope', 'system'] as const;
+const LATIN_FONTS = ['editorial', 'fraunces', 'manrope', 'inter', 'poppins', 'academy', 'system'] as const;
+const PERSIAN_FONTS = ['vazirmatn', 'iransans', 'sahel', 'shabnam', 'samim', 'estedad', 'academy', 'manrope', 'editorial', 'system'] as const;
 const SHADOWS = ['soft', 'crisp', 'none'] as const;
 const STATUS_LABEL: Record<string, string> = { draft: 'پیش‌نویس تنظیمات', published: 'تنظیمات منتشرشده' };
 
@@ -57,7 +58,7 @@ const MOTION_LABELS: Record<string, string> = { muted: 'محو شدن', fade: '�
 const OPTION_LABELS: Record<string, string> = {
   light: 'روشن', dark: 'تیره', solid: 'دکمهٔ رنگی (توپر)', outline: 'دکمهٔ دورخط‌دار', small: 'گردی کم', medium: 'گردی متوسط', large: 'گردی زیاد', xl: 'گردی خیلی زیاد', pill: 'کاملاً گرد (کپسولی)',
   none: 'بدون', soft: 'سایهٔ نرم', crisp: 'سایهٔ مشخص', grid: 'خطوط شبکه‌ای', grain: 'بافت دانه‌دانه', dawn: 'سپیده (رنگ‌های گرم)', midnight: 'نیمه‌شب (تیره)', sand: 'شنی (روشن)', forest: 'جنگلی (سبز)',
-  reveal: 'ظاهرشدن تدریجی', stagger: 'ظاهرشدن پشت‌سرهم', emphasis: 'حرکت تأکیدی', editorial: 'فونت تحریری (Fraunces)', academy: 'قالب فونت آکادمی', manrope: 'Manrope', system: 'فونت پیش‌فرض دستگاه',
+  reveal: 'ظاهرشدن تدریجی', stagger: 'ظاهرشدن پشت‌سرهم', emphasis: 'حرکت تأکیدی', editorial: 'Georgia (سازگاری قدیمی)', fraunces: 'Fraunces — تحریری', academy: 'Vazirmatn (سازگاری قدیمی)', manrope: 'Manrope', system: 'فونت پیش‌فرض دستگاه', vazirmatn: 'Vazirmatn — وزیرمتن', iransans: 'IRANSans — ایران‌سنس', sahel: 'Sahel — ساحل', shabnam: 'Shabnam — شبنم', samim: 'Samim — صمیم', estedad: 'Estedad — استعداد', inter: 'Inter', poppins: 'Poppins',
 };
 
 export function DesignSystemManager({ api, config, notify, initialLocale = 'en' }: Props) {
@@ -343,8 +344,8 @@ export function DesignSystemManager({ api, config, notify, initialLocale = 'en' 
 
         {panel('فونت‌ها و اندازهٔ نوشته‌های صفحه', (
           <>
-            {row('فونت نوشته‌های انگلیسی', selectField(['typography', 'latin'], FONTS))}
-            {row('فونت نوشته‌های فارسی (RTL)', selectField(['typography', 'rtl'], FONTS))}
+            {row('فونت نوشته‌های انگلیسی', selectField(['typography', 'latin'], LATIN_FONTS))}
+            {row('فونت نوشته‌های فارسی (RTL)', selectField(['typography', 'rtl'], PERSIAN_FONTS))}
             {row('اندازه متن معمولی (پیکسل)', numberField(['typography', 'base'], 12, 32))}
             {row('اندازه عنوان بخش‌ها (پیکسل)', numberField(['typography', 'heading'], 24, 96))}
             {row('اندازه تیتر خیلی بزرگ (پیکسل)', numberField(['typography', 'display'], 32, 160))}

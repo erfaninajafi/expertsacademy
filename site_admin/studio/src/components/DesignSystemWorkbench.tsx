@@ -17,7 +17,18 @@ const GROUPS: Array<{ key: Tab; label: string; caption: string; icon: string }> 
   { key: 'effects', label: 'پس‌زمینه و حرکت', caption: 'گرادیان، طرح و انیمیشن', icon: '✦' },
   { key: 'colors', label: 'رنگ‌های طراحی', caption: 'رنگ‌های حالت روشن و تیره', icon: '◉' },
 ];
-const FONT_LABELS = { editorial: 'ادیتوریال', academy: 'آکادمی', manrope: 'منروپ', system: 'سیستمی' } as const;
+const PERSIAN_FONT_LABELS = {
+  vazirmatn: 'Vazirmatn — وزیرمتن', iransans: 'IRANSans — ایران‌سنس',
+  sahel: 'Sahel — ساحل', shabnam: 'Shabnam — شبنم', samim: 'Samim — صمیم',
+  estedad: 'Estedad — استعداد',
+  academy: 'Vazirmatn (سازگاری قدیمی)', manrope: 'Manrope (قدیمی)',
+  editorial: 'Georgia (قدیمی)', system: 'سیستمی',
+} as const;
+const LATIN_FONT_LABELS = {
+  editorial: 'Georgia (سازگاری قدیمی)', fraunces: 'Fraunces — تحریری',
+  manrope: 'Manrope', inter: 'Inter', poppins: 'Poppins',
+  academy: 'Vazirmatn (سازگاری قدیمی)', system: 'سیستمی',
+} as const;
 type PreviewDevice = 'desktop' | 'tablet' | 'mobile';
 const DEVICES: Record<PreviewDevice, { label: string; width: string }> = {
   desktop: { label: 'دسکتاپ', width: '100%' }, tablet: { label: 'تبلت', width: '834px' }, mobile: { label: 'موبایل', width: '390px' },
@@ -120,10 +131,24 @@ function Preview({ tokens, pageType, locale }: { tokens: ThemeTokens; pageType: 
   const muted = getColor(tokens, ['muted', 'secondary'], '#657285');
   const fa = locale === 'fa';
   const title = fa ? (pageType === 'dark' ? 'طراحی متفاوت، تجربه یکپارچه' : 'آموزش با طراحی حرفه‌ای') : 'Build skills. Shape your future.';
-  const fontFor = (value: ThemeTokens['typography']['rtl']) => ({
-    editorial: 'Georgia, Tahoma, serif', academy: 'Vazirmatn, Tahoma, Arial, sans-serif',
-    manrope: 'Manrope, Tahoma, Arial, sans-serif', system: 'Tahoma, Arial, system-ui, sans-serif',
-  })[value] ?? 'Tahoma, Arial, system-ui, sans-serif';
+  const fontStacks: Record<ThemeTokens['typography']['rtl'] | ThemeTokens['typography']['latin'], string> = {
+    editorial: 'Georgia, Tahoma, serif',
+    fraunces: "'Fraunces', Georgia, 'Times New Roman', serif",
+    academy: "'Vazirmatn', Tahoma, Arial, sans-serif",
+    manrope: "'Manrope', Tahoma, Arial, sans-serif",
+    system: "system-ui, Tahoma, Arial, sans-serif",
+    vazirmatn: "'Vazirmatn', Tahoma, Arial, sans-serif",
+    iransans: "'IRANSans', Tahoma, Arial, sans-serif",
+    sahel: "'Sahel', Tahoma, Arial, sans-serif",
+    shabnam: "'Shabnam', Tahoma, Arial, sans-serif",
+    samim: "'Samim', Tahoma, Arial, sans-serif",
+    estedad: "'Estedad', Tahoma, Arial, sans-serif",
+
+    inter: "'Inter', Arial, sans-serif",
+    poppins: "'Poppins', Arial, sans-serif",
+  };
+  const fontFor = (value: ThemeTokens['typography']['rtl'] | ThemeTokens['typography']['latin']): string =>
+    fontStacks[value] ?? 'Tahoma, Arial, system-ui, sans-serif';
   const latinFont = fontFor(tokens.typography.latin);
   const font = locale === 'fa' ? fontFor(tokens.typography.rtl) : latinFont;
   const onBrand = getColor(tokens, ['onBrand', 'on_brand', 'on-brand'], '#ffffff');
@@ -300,8 +325,8 @@ export function DesignSystemManager({ api, config, notify }: Props) {
         <div className="dsw-section-heading"><h3>{GROUPS.find(g=>g.key===active)?.label}</h3></div>
         <fieldset className="dsw-edit-fields" disabled={!canEdit||busy}>
         {active==='fonts' && <div className="dsw-field-stack">
-          <Choice label="فونت فارسی" value={tokens.typography.rtl} onChange={v=>updateGroup('typography','rtl',v)} options={Object.entries(FONT_LABELS).map(([v,label])=>({value:v as ThemeTokens['typography']['rtl'],label}))}/>
-          <Choice label="فونت لاتین" value={tokens.typography.latin} onChange={v=>updateGroup('typography','latin',v)} options={Object.entries(FONT_LABELS).map(([v,label])=>({value:v as ThemeTokens['typography']['latin'],label}))}/>
+          <Choice label="فونت فارسی" value={tokens.typography.rtl} onChange={v=>updateGroup('typography','rtl',v)} options={Object.entries(PERSIAN_FONT_LABELS).map(([v,label])=>({value:v as ThemeTokens['typography']['rtl'],label}))}/>
+          <Choice label="فونت لاتین" value={tokens.typography.latin} onChange={v=>updateGroup('typography','latin',v)} options={Object.entries(LATIN_FONT_LABELS).map(([v,label])=>({value:v as ThemeTokens['typography']['latin'],label}))}/>
           <NumberField label="اندازه متن اصلی" help="برای پاراگراف‌ها" value={tokens.typography.base} min={12} max={24} unit="px" onChange={v=>updateGroup('typography','base',v)}/>
           <NumberField label="اندازه تیتر نمایشی" help="تیتر بالای صفحه" value={tokens.typography.display} min={38} max={110} unit="px" onChange={v=>updateGroup('typography','display',v)}/>
           <NumberField label="اندازه تیتر داخلی" value={tokens.typography.heading} min={22} max={64} unit="px" onChange={v=>updateGroup('typography','heading',v)}/>

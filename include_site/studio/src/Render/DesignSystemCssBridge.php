@@ -26,9 +26,18 @@ final class DesignSystemCssBridge
         $settings = is_array($document['settings'] ?? null) ? $document['settings'] : [];
 
         $fontFor = static fn(mixed $value): string => match ($value) {
+            'vazirmatn', 'academy' => "'Vazirmatn', Tahoma, Arial, sans-serif",
+            'iransans' => "'IRANSans', Tahoma, Arial, sans-serif",
+            'sahel' => "'Sahel', Tahoma, Arial, sans-serif",
+            'shabnam' => "'Shabnam', Tahoma, Arial, sans-serif",
+            'samim' => "'Samim', Tahoma, Arial, sans-serif",
+            'estedad' => "'Estedad', Tahoma, Arial, sans-serif",
+
+            'inter' => "'Inter', Arial, sans-serif",
+            'poppins' => "'Poppins', Arial, sans-serif",
+            'fraunces' => "'Fraunces', Georgia, 'Times New Roman', serif",
             'editorial' => 'Georgia, Tahoma, serif',
-            'academy' => 'Vazirmatn, Tahoma, Arial, sans-serif',
-            'manrope' => 'Manrope, Tahoma, Arial, sans-serif',
+            'manrope' => "'Manrope', Tahoma, Arial, sans-serif",
             default => 'Tahoma, Arial, system-ui, sans-serif',
         };
         $rtlFont = $fontFor($typo['rtl'] ?? 'system');

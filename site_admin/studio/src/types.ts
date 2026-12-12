@@ -18,8 +18,8 @@ export interface ThemeTokens {
   mode: TokenMode;
   colors: Record<TokenMode, Record<string, string>>;
   typography: {
-    latin: 'editorial' | 'academy' | 'manrope' | 'system';
-    rtl: 'editorial' | 'academy' | 'manrope' | 'system';
+    latin: 'editorial' | 'fraunces' | 'academy' | 'manrope' | 'system' | 'inter' | 'poppins';
+    rtl: 'editorial' | 'academy' | 'manrope' | 'system' | 'vazirmatn' | 'iransans' | 'sahel' | 'shabnam' | 'samim' | 'estedad';
     base: number;
     display: number;
     heading: number;

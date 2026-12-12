@@ -1,3 +1,21 @@
+/* EA_FONT_LIBRARY_V1 — Vite bundles these local font assets into Page Studio. */
+@font-face{font-family:'Vazirmatn';src:url('../../../../asset_site/studio/fonts/vazirmatn-variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Sahel';src:url('../../../../asset_site/studio/fonts/sahel-variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Shabnam';src:url('../../../../asset_site/studio/fonts/shabnam-regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Shabnam';src:url('../../../../asset_site/studio/fonts/shabnam-medium.woff2') format('woff2');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Shabnam';src:url('../../../../asset_site/studio/fonts/shabnam-bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Samim';src:url('../../../../asset_site/studio/fonts/samim-regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Samim';src:url('../../../../asset_site/studio/fonts/samim-medium.woff2') format('woff2');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Samim';src:url('../../../../asset_site/studio/fonts/samim-bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Estedad';src:url('../../../../asset_site/studio/fonts/estedad-variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Inter';src:url('../../../../asset_site/studio/fonts/inter-variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Poppins';src:url('../../../../asset_site/studio/fonts/poppins-regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Poppins';src:url('../../../../asset_site/studio/fonts/poppins-medium.ttf') format('truetype');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Poppins';src:url('../../../../asset_site/studio/fonts/poppins-bold.ttf') format('truetype');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Manrope';src:url('../../../../asset_site/studio/fonts/manrope.woff2') format('woff2');font-style:normal;font-weight:200 800;font-display:swap}
+@font-face{font-family:'Fraunces';src:url('../../../../asset_site/studio/fonts/fraunces.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'IRANSans';src:url('../../../asset/fonts/iransans.woff') format('woff');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'IRANSans';src:url('../../../asset/fonts/iransans-light.woff') format('woff');font-style:normal;font-weight:300;font-display:swap}
 .dsw-root { color:#1e293b;font-family:inherit;direction:rtl;text-align:right;--dsw-border:#e3e8f1;--dsw-blue:#2d5ec6;}
 .dsw-root *{box-sizing:border-box}
 .dsw-topbar{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:22px 24px;margin-bottom:14px;background:#fff;border:1px solid var(--dsw-border);border-radius:18px;box-shadow:0 6px 24px rgba(34,54,93,.035)}

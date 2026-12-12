@@ -28,6 +28,17 @@ const cardClass = 'rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm';
 
 const DEVICES: Device[] = ['desktop', 'tablet', 'mobile'];
 
+// EA_PERSIAN_COLOR_LABELS_V1 — presentation only.
+const PAGE_COLOR_LABELS = {
+  brand: 'رنگ اصلی برند',
+  accent: 'رنگ تأکیدی',
+  canvas: 'رنگ پس‌زمینه صفحه',
+  surface: 'رنگ پس‌زمینه کارت‌ها',
+  text: 'رنگ متن اصلی',
+  muted: 'رنگ متن فرعی',
+  border: 'رنگ حاشیه‌ها',
+} as const;
+
 // EA_INSPECTOR_LEFT_UI_REDESIGN_V1 - accessible, compact collapsible groups.
 function Row({ title, children, defaultOpen = true }: {
   title: string;
@@ -165,13 +176,13 @@ function PagePanel({ document, canEdit, media }: { document: PageDocument; canEd
         </div>
         <div className="grid grid-cols-2 gap-2">
           {(['brand', 'accent', 'canvas', 'surface', 'text', 'muted', 'border'] as const).map((key) => (
-            <label key={key} className="text-xs font-medium capitalize text-slate-600">
-              {key}
+            <label key={key} className="text-xs font-medium text-slate-600">
+              {PAGE_COLOR_LABELS[key]}
               <span className="mt-1 flex items-center gap-2">
-                <input type="color" aria-label={`${key} colour`} value={colors[key] ?? '#000000'} disabled={!canEdit}
+                <input type="color" aria-label={`${PAGE_COLOR_LABELS[key]} — انتخاب رنگ`} value={colors[key] ?? '#000000'} disabled={!canEdit}
                   onChange={(event) => patchColors({ [key]: event.target.value })}
                   className="h-9 w-10 rounded border border-slate-300" />
-                <input className={inputClass} value={colors[key] ?? ''} disabled={!canEdit}
+                <input dir="ltr" style={{ textAlign: 'left' }} aria-label={`${PAGE_COLOR_LABELS[key]} — کد رنگ`} className={inputClass} value={colors[key] ?? ''} disabled={!canEdit}
                   onChange={(event) => patchColors({ [key]: event.target.value })} />
               </span>
             </label>

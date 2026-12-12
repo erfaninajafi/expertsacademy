@@ -4,6 +4,25 @@
  * tokens by the PHP renderer. No values are user-authored CSS.
  */
 
+/* EA_FONT_LIBRARY_V1 — locally hosted Persian and Latin fonts. */
+@font-face{font-family:'Vazirmatn';src:url('../studio/fonts/vazirmatn-variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Sahel';src:url('../studio/fonts/sahel-variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Shabnam';src:url('../studio/fonts/shabnam-regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Shabnam';src:url('../studio/fonts/shabnam-medium.woff2') format('woff2');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Shabnam';src:url('../studio/fonts/shabnam-bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Samim';src:url('../studio/fonts/samim-regular.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Samim';src:url('../studio/fonts/samim-medium.woff2') format('woff2');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Samim';src:url('../studio/fonts/samim-bold.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Estedad';src:url('../studio/fonts/estedad-variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Inter';src:url('../studio/fonts/inter-variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Poppins';src:url('../studio/fonts/poppins-regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Poppins';src:url('../studio/fonts/poppins-medium.ttf') format('truetype');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Poppins';src:url('../studio/fonts/poppins-bold.ttf') format('truetype');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Manrope';src:url('../studio/fonts/manrope.woff2') format('woff2');font-style:normal;font-weight:200 800;font-display:swap}
+@font-face{font-family:'Fraunces';src:url('../studio/fonts/fraunces.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'IRANSans';src:url('../../site_admin/asset/fonts/iransans.woff') format('woff');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'IRANSans';src:url('../../site_admin/asset/fonts/iransans-light.woff') format('woff');font-style:normal;font-weight:300;font-display:swap}
+
 .cms-page {
     --cms-page-container: 1280px;
     color: var(--cms-text);

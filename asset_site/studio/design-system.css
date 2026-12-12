@@ -61,3 +61,21 @@
 .ds-reading-note{border-inline-start:3px solid var(--ds-accent);padding:18px 24px;background:var(--ds-surface);border-radius:var(--ds-radius-small);margin-top:24px}.ds-reading-note>p:last-child{font-size:.8em;margin:0}.ds-layout-2 .ds-wide-stage>.ds-reading-note{grid-column:1/-1}.ds-layout-4 .ds-inset-stage>.ds-reading-note{grid-column:1/-1}
 
 .ea-studio .ds-arrow{display:inline-block;vertical-align:-.12em;flex:none}
+
+/* EA_FONT_LIBRARY_V1 — font aliases for the standalone Design System surface. */
+@font-face{font-family:'Vazirmatn';src:url(fonts/vazirmatn-variable.woff2) format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Sahel';src:url(fonts/sahel-variable.woff2) format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Shabnam';src:url(fonts/shabnam-regular.woff2) format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Shabnam';src:url(fonts/shabnam-medium.woff2) format('woff2');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Shabnam';src:url(fonts/shabnam-bold.woff2) format('woff2');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Samim';src:url(fonts/samim-regular.woff2) format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Samim';src:url(fonts/samim-medium.woff2) format('woff2');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Samim';src:url(fonts/samim-bold.woff2) format('woff2');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Estedad';src:url(fonts/estedad-variable.woff2) format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Inter';src:url(fonts/inter-variable.woff2) format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Poppins';src:url(fonts/poppins-regular.ttf) format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'Poppins';src:url(fonts/poppins-medium.ttf) format('truetype');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Poppins';src:url(fonts/poppins-bold.ttf) format('truetype');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Manrope';src:url(fonts/manrope.woff2) format('woff2');font-style:normal;font-weight:200 800;font-display:swap}
+@font-face{font-family:'Fraunces';src:url(fonts/fraunces.woff2) format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'IRANSans';src:url(../../site_admin/asset/fonts/iransans.woff) format('woff');font-style:normal;font-weight:400;font-display:swap}
