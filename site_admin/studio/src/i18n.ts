@@ -110,7 +110,7 @@ const variantLabels: Record<string, string> = {
   'side-by-side': 'کنار هم', 'image-toggle': 'جابه‌جایی تصویر',
   note: 'یادداشت', tip: 'نکته کاربردی', caution: 'هشدار',
   editorial: 'مقاله‌ای', split: 'دوتایی', centered: 'وسط‌چین', prose: 'متن', 'two-column': 'دو ستونه',
-  cards: 'کارت', compact: 'فشرده', inline: 'درجا', 'image-start': 'تصویر اول', 'image-end': 'متن اول',
+  cards: 'کارت', compact: 'فشرده', inline: 'درجا', 'image-start': 'تصویر اول', 'image-end': 'متن اول', 'image-right': 'تصویر سمت راست', 'image-left': 'تصویر سمت چپ',
   statement: 'بیانیه', testimonial: 'نظر', faq: 'سؤالات متداول', plain: 'ساده', band: 'نوار', card: 'کارت',
   grid: 'شبکه', strip: 'نوار', row: 'ردیف', list: 'فهرست', overlay: 'پوشش', minimal: 'مینیمال',
   mosaic: 'موزاییک', metrics: 'شاخص‌ها', tiers: 'سطح‌ها', spotlight: 'ویژه', vertical: 'عمودی',

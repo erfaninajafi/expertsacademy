@@ -128,7 +128,7 @@ final class ComponentRegistry
             ],
             'media-text' => [
                 'label' => 'Media and text', 'category' => 'media', 'description' => 'Image paired with editorial copy.',
-                'variants' => ['image-start' => 'Image first', 'image-end' => 'Text first'],
+                'variants' => ['image-start' => 'Image first', 'image-end' => 'Text first', 'image-right' => 'Image right', 'image-left' => 'Image left'],
                 'container' => true,
                 'props' => [
                     'buttonHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-lift', 'hover-shadow', 'hover-brightness']],

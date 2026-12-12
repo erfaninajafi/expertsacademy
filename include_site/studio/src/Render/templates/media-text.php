@@ -51,11 +51,11 @@ foreach (['panelBorder' => ['panel-border-none', 'panel-border-line', 'panel-bor
 // EA_COMPONENT_PARAMETER_UPGRADE_V12: opt-in, allowlisted hover classes.
 $eaHoverClasses = '';
 $eaHoverValue = $p['buttonHover'] ?? null;
-if (in_array($ctx['variant'], ['image-start', 'image-end'], true) && is_string($eaHoverValue) && in_array($eaHoverValue, ['hover-none', 'hover-lift', 'hover-shadow', 'hover-brightness'], true)) {
+if (in_array($ctx['variant'], ['image-start', 'image-end', 'image-right', 'image-left'], true) && is_string($eaHoverValue) && in_array($eaHoverValue, ['hover-none', 'hover-lift', 'hover-shadow', 'hover-brightness'], true)) {
     $eaHoverClasses .= ' ea-buttonhover-' . $eaHoverValue;
 }
 $eaHoverValue = $p['imageHover'] ?? null;
-if (in_array($ctx['variant'], ['image-start', 'image-end'], true) && is_string($eaHoverValue) && in_array($eaHoverValue, ['hover-none', 'hover-zoom', 'hover-brightness'], true)) {
+if (in_array($ctx['variant'], ['image-start', 'image-end', 'image-right', 'image-left'], true) && is_string($eaHoverValue) && in_array($eaHoverValue, ['hover-none', 'hover-zoom', 'hover-brightness'], true)) {
     $eaHoverClasses .= ' ea-imagehover-' . $eaHoverValue;
 }
 ?>
