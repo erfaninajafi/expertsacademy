@@ -67,6 +67,7 @@ $adminMenuGroups = [
         'icon' => 'bx-menu',
         'items' => [
             ['label' => 'منوی بالای سایت', 'href' => 'menu_manager.php', 'page' => 'menu_manager.php'],
+            ['label' => 'مدیریت سربرگ سایت', 'href' => 'header_manager.php', 'page' => 'header_manager.php'],
             ['label' => 'منوی پایین سایت', 'href' => 'menu_footer.php', 'page' => 'menu_footer.php'],
         ],
     ],
