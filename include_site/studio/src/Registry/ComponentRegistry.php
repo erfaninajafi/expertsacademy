@@ -230,15 +230,19 @@ final class ComponentRegistry
             ],
             'gallery' => [
                 'label' => 'Gallery', 'category' => 'media', 'description' => 'A captioned image set.',
-                'variants' => ['grid' => 'Grid', 'strip' => 'Strip'],
+                'variants' => ['grid' => 'Grid', 'strip' => 'Strip', 'fullscreen-slider' => 'Fullscreen slider'],
                 'container' => true,
                 'props' => [
                     'imageHover' => ['type' => 'enum', 'values' => ['default', 'hover-none', 'hover-zoom', 'hover-brightness']],
                     'galleryColumns' => ['type' => 'enum', 'values' => ['auto', '2', '3', '4']],
                     'galleryImageAspect' => ['type' => 'enum', 'values' => ['landscape', 'wide', 'square', 'portrait']],
                     'galleryImageFit' => ['type' => 'enum', 'values' => ['cover', 'contain']],
+                    'sliderAutoplay' => ['type' => 'enum', 'values' => ['off', 'on']],
+                    'sliderInterval' => ['type' => 'enum', 'values' => ['3', '5', '8', '12']],
+                    'sliderArrows' => ['type' => 'enum', 'values' => ['on', 'off']],
+                    'sliderDots' => ['type' => 'enum', 'values' => ['on', 'off']],
                     'heading' => $text(200),
-                    'items' => ['type' => 'list', 'min' => 2, 'max' => 12, 'item' => [
+                    'items' => ['type' => 'list', 'min' => 1, 'max' => 12, 'item' => [
                         'image' => $media(true), 'caption' => $text(160),
                     ]],
                 ],

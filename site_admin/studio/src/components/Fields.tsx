@@ -77,6 +77,10 @@ const parameterLabels: Record<string, string> = {
   "mediaTextImageSize": "اندازه تصویر نسبت به متن",
   "mediaTextImageAspect": "نسبت ابعاد تصویر",
   "mediaTextImageFit": "نحوه نمایش تصویر",
+  "sliderAutoplay": "پخش خودکار",
+  "sliderInterval": "فاصله تغییر اسلاید (ثانیه)",
+  "sliderArrows": "فلش‌های پیمایش",
+  "sliderDots": "نشانگر اسلایدها",
   "galleryColumns": "حداکثر تعداد ستون‌ها (فقط طرح Grid)",
   "galleryImageAspect": "نسبت ابعاد عکس‌های گالری",
   "galleryImageFit": "نحوه نمایش عکس‌های گالری",
@@ -233,7 +237,11 @@ export function isVariantFieldVisible(type: string, variant: string, key: string
   if (Object.prototype.hasOwnProperty.call(cardVariants, type) && cardControls.includes(key)) {
     return cardVariants[type].includes(variant) || !(nonCardVariants[type] ?? []).includes(variant);
   }
-  if (type === 'gallery' && key === 'galleryColumns' && variant === 'strip') return false;
+  if (type === 'gallery') {
+    if (key.startsWith('slider')) return variant === 'fullscreen-slider';
+    if (key === 'galleryColumns' && variant !== 'grid') return false;
+    if (variant === 'fullscreen-slider' && ['galleryImageAspect', 'imageHover'].includes(key)) return false;
+  }
   if (type === 'rich-text' && key === 'typeReadingWidth' && variant === 'two-column') return false;
   if (type === 'hero-cinematic') {
     if (['backgroundImage', 'overlayStrength'].includes(key) && ['split', 'minimal'].includes(variant)) return false;

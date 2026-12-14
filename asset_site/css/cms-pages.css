@@ -3028,3 +3028,23 @@
   .cms-page .cms-media-text--image-left:dir(rtl):not(.cms-media-text--size-full) > .cms-media-text__body { grid-column:1; grid-row:1; }
  }
 }
+
+/* EA fullscreen gallery slider */
+.cms-page .cms-component.cms-gallery.cms-variant-fullscreen-slider { grid-column:1/-1!important; container-type:normal; min-width:0; }
+.cms-page .cms-section:has(> .cms-container > .cms-grid > .cms-variant-fullscreen-slider:only-child) { padding-block:0; }
+.cms-page .cms-fullslider { width:100vw; max-width:none; margin-inline:calc(50% - 50vw); }
+.cms-page .cms-fullslider__stage { position:relative; background:#111; }
+.cms-page .cms-fullslider__track { display:flex; list-style:none; padding:0; margin:0; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; }
+.cms-page .cms-fullslider__track::-webkit-scrollbar { display:none; }
+.cms-page .cms-fullslider__slide { position:relative; flex:0 0 100%; min-width:0; height:100vh; height:100dvh; scroll-snap-align:start; }
+.cms-page .cms-fullslider__slide .cms-figure { width:100%; height:100%; margin:0; border-radius:0; }
+.cms-page .cms-fullslider__image { display:block; width:100%; height:100%; object-fit:cover; border-radius:0; }
+.cms-page .cms-fullslider[data-fit="contain"] .cms-fullslider__image { object-fit:contain; }
+.cms-page .cms-fullslider__caption { position:absolute; inset-inline:0; bottom:3.5rem; color:white; background:#0009; padding:1rem; text-align:center; }
+.cms-page .cms-fullslider__controls:not([hidden]) { position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; padding:1rem; pointer-events:none; }
+.cms-page .cms-fullslider__controls button { pointer-events:auto; background:#000a; color:white; border:1px solid #fff8; border-radius:50%; min-width:44px; min-height:44px; cursor:pointer; }
+.cms-page .cms-fullslider__dots { position:absolute; bottom:1rem; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center; max-width:90%; pointer-events:auto; }
+.cms-page .cms-fullslider__dots button { min-width:32px; min-height:32px; opacity:.65; }
+.cms-page .cms-fullslider__dots button[aria-current="true"] { opacity:1; outline:2px solid white; }
+.cms-page .cms-fullslider [data-pause] { position:absolute; top:1rem; inset-inline-end:1rem; }
+.cms-page:has(.cms-fullslider) { overflow-x:clip; }
