@@ -30,6 +30,7 @@ $t['button']['radius']='medium';
 $errors=DesignTokens::errors($t);
 if ($errors) { throw new RuntimeException(json_encode($errors, JSON_UNESCAPED_UNICODE)); }
 $d=PageDocument::blank('صفحه اصلی','fa',$t);
+$d['theme']['source']='snapshot';
 $d['sections']=[];
 $specs=[
  ['بنر اصلی','hero','split','surface',48],
@@ -51,9 +52,17 @@ foreach ($specs as [$label,$type,$variant,$background,$padding]) {
  }
  $props=$def['defaults'];
  if (array_key_exists('heading',$props)) $props['heading']=$label;
+ if ($type==='logos') {
+  $props['items'] = array_map(static fn(int $i): array => ['name'=>'جایگاه لوگو '.$i], range(1,5));
+ }
+ if ($type==='media-text') {
+  $props['image']=['id'=>\ExpertsAcademy\Studio\Uuid::v4(),'alt'=>'جایگاه تصویر سامانه ExAcd'];
+  $props['surfacePreset']='surface-dark';
+  $props['surfaceText']='surface-strong';
+ }
  $block=PageDocument::component($def,$props);
  $block['variant']=$variant;
- if ($type==='hero') $block['a11y']['headingLevel']=1;
+
  $section=Samples::section($label,[$block]);
  $section['layout']['width']='contained';
  $section['layout']['background']=$background;
@@ -61,7 +70,11 @@ foreach ($specs as [$label,$type,$variant,$background,$padding]) {
  $d['sections'][]=$section;
  echo "READY: $type/$variant\n";
 }
-(new Validator())->assert($d);
+$errors=(new Validator())->errors($d);
+if ($errors !== []) {
+ fwrite(STDERR, "VALIDATION DETAILS:\n".json_encode($errors,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)."\n");
+ exit(1);
+}
 echo "VALIDATION PASS: ".count($d['sections'])." sections\n";
 if ($argv[1]==='--dry-run') { echo "DRY-RUN SUCCESS; no database writes.\n"; exit(0); }
 $existing=Db::one('SELECT id FROM tbl_studio_pages WHERE title = ? AND locale = ? LIMIT 1',[$d['title'],'fa']);
